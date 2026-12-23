@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Patient Dashboard — MediCare AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <div class="dashboard-shell">
+    <aside class="sidebar" id="dash-sidebar">
+      <a href="/index.html" class="sidebar-brand">
+        <img src="/assets/images/medicare-logo.svg" alt="MediCare AI" />
+        <span>MediCare AI</span>
+      </a>
+      <div class="sidebar-role-tag">Patient Portal</div>
+      <nav class="sidebar-nav">
+        <button class="sidebar-item active" data-panel="overview">Dashboard</button>
+        <button class="sidebar-item" data-panel="hospitals">Find Hospitals</button>
+        <button class="sidebar-item" data-panel="doctors">Find Doctors</button>
+        <a class="sidebar-item" href="/pages/book-appointment.html">Book Appointment</a>
+        <button class="sidebar-item" data-panel="appointments">My Appointments</button>
+        <button class="sidebar-item" data-panel="history">Appointment History</button>
+        <button class="sidebar-item" data-panel="records">Digital Medical Records</button>
+        <button class="sidebar-item" data-panel="prescriptions">Prescriptions</button>
+        <button class="sidebar-item" data-panel="queue">Queue Status</button>
+        <a class="sidebar-item" href="/pages/teleconsultation.html">Video / Audio Consult</a>
+        <a class="sidebar-item" href="/pages/report-explainer.html">AI Report Explainer</a>
+        <a class="sidebar-item" href="/pages/pharmacy.html">Online Pharmacy</a>
+        <a class="sidebar-item" href="/pages/lab-tests.html">Lab Tests</a>
+        <a class="sidebar-item" href="/pages/beds.html">Hospital Beds</a>
+        <a class="sidebar-item" href="/pages/emergency.html" style="color:#fca5a5;">Emergency Assistance</a>
+        <button class="sidebar-item" data-panel="chatbot">AI Healthcare Assistant</button>
+        <button class="sidebar-item" data-panel="notifications">Notifications</button>
+        <button class="sidebar-item" data-panel="profile">My Profile</button>
+        <button class="sidebar-item" data-panel="settings">Settings</button>
+        <button class="sidebar-item" id="sidebar-logout-btn" style="margin-top:auto;color:#fca5a5;">Logout</button>
+      </nav>
+    </aside>
+
+    <div class="dashboard-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle-btn" id="sidebar-toggle-btn">&#9776;</button>
+          <div>
+            <div class="fw-700">Patient Dashboard</div>
+            <div class="text-xs text-muted">Welcome back, <span id="topbar-user-name">Patient</span></div>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <a href="/pages/book-appointment.html" class="btn btn-primary btn-sm">+ Book Appointment</a>
+        </div>
+      </header>
+
+      <main class="dashboard-content">
+        <!-- OVERVIEW -->
+        <section class="dash-panel active" id="panel-overview">
+          <div class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-label">Total Appointments</div><div class="kpi-value" id="kpi-total">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Upcoming Appointments</div><div class="kpi-value" id="kpi-upcoming">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Completed Consultations</div><div class="kpi-value" id="kpi-completed">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Cancelled Appointments</div><div class="kpi-value" id="kpi-cancelled">0</div></div>
+          </div>
+
+          <div class="grid-3 mb-4">
+            <div class="card" style="grid-column:span 2;">
+              <div class="card-body">
+                <h2 style="font-size:1.15rem;" class="mb-3">Upcoming Appointments</h2>
+                <div id="ov-upcoming-list"></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-body">
+                <h2 style="font-size:1.15rem;" class="mb-3">Appointment Calendar</h2>
+                <div id="ov-calendar"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-3 mb-4">
+            <div class="card"><div class="card-body"><h3 style="font-size:1.08rem;" class="mb-3">Recent Consultation History</h3><div id="ov-history-list"></div></div></div>
+            <div class="card"><div class="card-body"><h3 style="font-size:1.08rem;" class="mb-3">Notifications</h3><div id="ov-notif-list"></div></div></div>
+            <div class="card"><div class="card-body"><h3 style="font-size:1.08rem;" class="mb-3">Live Queue Status</h3><div id="ov-queue-mini"></div></div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-body">
+              <h2 style="font-size:1.15rem;" class="mb-3">Recommended Doctors</h2>
+              <div id="ov-rec-doctors" class="grid-3"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- FIND HOSPITALS -->
+        <section class="dash-panel" id="panel-hospitals">
+          <div class="card mb-3"><div class="card-body flex gap-2 flex-wrap">
+            <input type="text" id="filter-search" class="form-control" style="max-width:240px;" placeholder="Search hospital..." />
+            <select id="filter-location" class="form-control" style="max-width:180px;"><option value="">All Cities</option></select>
+            <select id="filter-department" class="form-control" style="max-width:180px;"><option value="">All Departments</option></select>
+            <button class="btn btn-primary" id="pat-hosp-filter-btn">Filter</button>
+          </div></div>
+          <div id="hospitals-list"></div>
+        </section>
+
+        <!-- FIND DOCTORS -->
+        <section class="dash-panel" id="panel-doctors">
+          <div class="card mb-3"><div class="card-body flex gap-2 flex-wrap">
+            <input type="text" id="doc-filter-search" class="form-control" style="max-width:240px;" placeholder="Search doctor..." />
+            <select id="doc-filter-hospital" class="form-control" style="max-width:220px;"><option value="">All Hospitals</option></select>
+            <select id="doc-filter-department" class="form-control" style="max-width:180px;"><option value="">All Departments</option></select>
+            <button class="btn btn-primary" id="pat-doc-filter-btn">Search</button>
+          </div></div>
+          <div id="doctors-list"></div>
+        </section>
+
+        <!-- MY APPOINTMENTS -->
+        <section class="dash-panel" id="panel-appointments">
+          <div class="card"><div class="card-body"><h2 style="font-size:1.2rem;" class="mb-3">My Appointments</h2><div id="pat-appts-table"></div></div></div>
+        </section>
+
+        <!-- HISTORY -->
+        <section class="dash-panel" id="panel-history">
+          <div class="card"><div class="card-body"><h2 style="font-size:1.2rem;" class="mb-3">Appointment History</h2><div id="pat-history-table"></div></div></div>
+        </section>
+
+        <!-- DIGITAL MEDICAL RECORDS -->
+        <section class="dash-panel" id="panel-records">
+          <div class="grid-2 mb-4">
+            <div class="card">
+              <div class="card-body">
+                <h2 style="font-size:1.15rem;" class="mb-3">Upload Medical Document</h2>
+                <form id="pat-upload-doc-form" style="display:grid;gap:12px;">
+                  <div class="form-group"><label class="form-label">Document Title</label><input type="text" name="title" class="form-control" placeholder="e.g. Blood Test Lab Report" required /></div>
+                  <div class="form-group">
+                    <label class="form-label">Document Type</label>
+                    <select name="document_type" class="form-control">
+                      <option value="lab_report">Laboratory Report</option>
+                      <option value="previous_prescription">Previous Prescription</option>
+                      <option value="medical_report">Medical Report</option>
+                      <option value="imaging">Imaging / Scan</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+                  <div class="form-group"><label class="form-label">Select File (PDF, JPG, PNG, WEBP, TXT, max 10MB)</label><input type="file" name="file" class="form-control" required /></div>
+                  <div class="form-group"><label class="form-label">Notes (Optional)</label><input type="text" name="notes" class="form-control" /></div>
+                  <button type="submit" class="btn btn-primary">Upload Securely</button>
+                </form>
+              </div>
+            </div>
+            <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Uploaded Documents</h2><div id="pat-uploaded-docs"></div></div></div>
+          </div>
+          <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Consultation Notes &amp; History</h2><div id="pat-consult-records"></div></div></div>
+        </section>
+
+        <!-- PRESCRIPTIONS -->
+        <section class="dash-panel" id="panel-prescriptions">
+          <h2 style="font-size:1.25rem;" class="mb-3">My Digital Prescriptions</h2>
+          <div id="pat-prescriptions-box"></div>
+        </section>
+
+        <!-- QUEUE -->
+        <section class="dash-panel" id="panel-queue">
+          <h2 style="font-size:1.25rem;" class="mb-3">Live Queue Position &amp; Tokens</h2>
+          <div id="pat-queue-box"></div>
+        </section>
+
+        <!-- AI CHATBOT -->
+        <section class="dash-panel" id="panel-chatbot">
+          <div id="pat-chatbot-mount"></div>
+        </section>
+
+        <!-- NOTIFICATIONS -->
+        <section class="dash-panel" id="panel-notifications">
+          <h2 style="font-size:1.25rem;" class="mb-3">Notifications &amp; Reminders</h2>
+          <div id="pat-notifications-box"></div>
+        </section>
+
+        <!-- PROFILE -->
+        <section class="dash-panel" id="panel-profile">
+          <div class="card" style="max-width:720px;"><div class="card-body">
+            <h2 style="font-size:1.2rem;" class="mb-3">My Personal &amp; Health Profile</h2>
+            <form id="pat-profile-form" style="display:grid;gap:12px;">
+              <div class="grid-2">
+                <div class="form-group"><label class="form-label">Full Name</label><input type="text" name="full_name" class="form-control" required /></div>
+                <div class="form-group"><label class="form-label">Phone</label><input type="text" name="phone" class="form-control" required /></div>
+              </div>
+              <div class="grid-3">
+                <div class="form-group"><label class="form-label">Date of Birth</label><input type="date" name="date_of_birth" class="form-control" /></div>
+                <div class="form-group"><label class="form-label">Gender</label><input type="text" name="gender" class="form-control" /></div>
+                <div class="form-group"><label class="form-label">Blood Group</label><input type="text" name="blood_group" class="form-control" /></div>
+              </div>
+              <div class="form-group"><label class="form-label">Address</label><input type="text" name="address" class="form-control" /></div>
+              <div class="form-group"><label class="form-label">Known Allergies</label><input type="text" name="allergies" class="form-control" /></div>
+              <div class="form-group"><label class="form-label">Chronic Conditions</label><input type="text" name="chronic_conditions" class="form-control" /></div>
+              <button type="submit" class="btn btn-primary">Save Profile</button>
+            </form>
+          </div></div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section class="dash-panel" id="panel-settings">
+          <div class="card" style="max-width:600px;"><div class="card-body">
+            <h2 style="font-size:1.2rem;" class="mb-3">Notification &amp; Reminder Preferences</h2>
+            <form id="pat-notif-prefs-form" style="display:grid;gap:12px;">
+              <label class="flex gap-2"><input type="checkbox" name="in_app_enabled" /> Enable In-App Notifications</label>
+              <label class="flex gap-2"><input type="checkbox" name="email_enabled" /> Enable Email Notifications</label>
+              <label class="flex gap-2"><input type="checkbox" name="reminder_24h" /> 24-Hour Appointment Reminder</label>
+              <label class="flex gap-2"><input type="checkbox" name="reminder_1h" /> 1-Hour Appointment Reminder</label>
+              <label class="flex gap-2"><input type="checkbox" name="queue_updates" /> Live Queue Updates</label>
+              <label class="flex gap-2"><input type="checkbox" name="prescription_alerts" /> New Prescription Alerts</label>
+              <button type="submit" class="btn btn-primary mt-2">Save Preferences</button>
+            </form>
+          </div></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/hospitals.js"></script>
+  <script src="/js/doctors.js"></script>
+  <script src="/js/appointments.js"></script>
+  <script src="/js/queue.js"></script>
+  <script src="/js/notifications.js"></script>
+  <script src="/js/chatbot.js"></script>
+  <script src="/js/patient.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => PatientDashboard.init());
+  </script>
+</body>
+</html>

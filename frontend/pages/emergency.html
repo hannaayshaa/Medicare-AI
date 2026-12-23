@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emergency Assistance — MediCare AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <header id="public-navbar"></header>
+
+  <main class="container" style="padding:36px 24px 64px;">
+    <div class="card mb-4" style="border:2px solid #dc2626;background:#fef2f2;">
+      <div class="card-body">
+        <span class="badge badge-red mb-2">24/7 URGENT CARE &amp; EMERGENCY GUIDANCE</span>
+        <h1 style="color:#991b1b;font-size:1.9rem;margin-bottom:8px;">Medical Emergency Assistance</h1>
+        <p id="em-guidance" style="color:#7f1d1d;" class="mb-3"></p>
+        <div id="em-numbers" class="flex gap-3 flex-wrap"></div>
+      </div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-body flex-between flex-wrap">
+        <div>
+          <h2 style="font-size:1.2rem;">Nearby Hospital Emergency Departments</h2>
+          <p class="text-sm text-muted">Discover 24/7 emergency departments, direct ER phone lines, and live ICU bed counts.</p>
+        </div>
+        <div class="flex gap-2 flex-wrap">
+          <input type="text" id="em-city" class="form-control" style="max-width:200px;" placeholder="Filter by city..." />
+          <button id="em-filter-btn" class="btn btn-primary btn-sm">Search City</button>
+          <button id="em-geo-btn" class="btn btn-danger btn-sm">Use My Location</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="em-hospitals-list"></div>
+  </main>
+
+  <footer id="public-footer"></footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      renderPublicNavbar("emergency");
+      renderFooter();
+
+      const loadEmergency = async (city = "", lat = null, lng = null) => {
+        const box = document.getElementById("em-hospitals-list");
+        renderLoading(box, "Locating emergency departments...");
+        const params = new URLSearchParams();
+        if (city) params.set("city", city);
+        if (lat !== null && lng !== null) {
+          params.set("lat", lat);
+          params.set("lng", lng);
+        }
+        try {
+          const data = await ApiClient.get(`/api/emergency/hospitals?${params.toString()}`);
+          document.getElementById("em-guidance").textContent = data.urgent_guidance;
+          document.getElementById("em-numbers").innerHTML = data.national_emergency_numbers.map((n) => `
+            <a href="tel:${escapeHtml(n.number)}" class="btn btn-danger">Call ${escapeHtml(n.number)} (${escapeHtml(n.label)})</a>
+          `).join("");
+
+          if (!data.hospitals.length) return renderEmpty(box, "No emergency hospitals matched that city");
+          box.innerHTML = `<div class="grid-3">${data.hospitals.map((h) => `
+            <div class="card" style="border-top:4px solid #dc2626;"><div class="card-body">
+              <div class="flex-between mb-2">
+                <span class="badge badge-red">24/7 Emergency Dept</span>
+                ${h.distance_km !== null ? `<span class="badge badge-blue">${h.distance_km} km away</span>` : `<span class="text-xs text-muted">${escapeHtml(h.city)}</span>`}
+              </div>
+              <h3 style="font-size:1.12rem;">${escapeHtml(h.name)}</h3>
+              <p class="text-xs text-muted mt-1 mb-2">${escapeHtml(h.address)}</p>
+              <div class="text-sm mb-2"><strong>Emergency Direct:</strong> <a href="tel:${escapeHtml(h.emergency_phone)}" style="color:#dc2626;font-weight:700;">${escapeHtml(h.emergency_phone)}</a></div>
+              <div class="text-sm mb-3"><strong>Reception:</strong> ${escapeHtml(h.phone)}</div>
+              <div class="flex-between" style="background:#f8fbff;padding:10px;border-radius:8px;">
+                <span class="text-xs"><strong>ICU Beds Free:</strong> ${h.icu_beds_available}</span>
+                <span class="text-xs"><strong>General Beds Free:</strong> ${h.general_beds_available}</span>
+              </div>
+            </div></div>
+          `).join("")}</div>`;
+        } catch (err) {
+          renderError(box, err.message);
+        }
+      };
+
+      document.getElementById("em-filter-btn").addEventListener("click", () => {
+        loadEmergency(document.getElementById("em-city").value.trim());
+      });
+
+      document.getElementById("em-geo-btn").addEventListener("click", () => {
+        if (!navigator.geolocation) {
+          showToast("Geolocation is not supported by your browser.", "warning");
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => loadEmergency("", pos.coords.latitude, pos.coords.longitude),
+          () => showToast("Location permission denied; please filter by city.", "warning")
+        );
+      });
+
+      await loadEmergency();
+    });
+  </script>
+</body>
+</html>

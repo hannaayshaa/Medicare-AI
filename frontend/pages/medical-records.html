@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital Medical Records — MediCare AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <header id="public-navbar"></header>
+  <main class="container" style="padding:36px 24px 64px;">
+    <div class="section-header">
+      <div><h1>Digital Medical Records</h1><p>Securely manage consultation records and uploaded reports.</p></div>
+      <a href="/pages/patient-dashboard.html" class="btn btn-outline">Open Patient Dashboard</a>
+    </div>
+    <div class="grid-2">
+      <div class="card"><div class="card-body"><h2 style="font-size:1.2rem;" class="mb-3">Consultation Notes</h2><div id="mr-consults"></div></div></div>
+      <div class="card"><div class="card-body"><h2 style="font-size:1.2rem;" class="mb-3">Uploaded Documents</h2><div id="mr-docs"></div></div></div>
+    </div>
+  </main>
+  <footer id="public-footer"></footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      renderPublicNavbar("records");
+      renderFooter();
+      const user = AuthService.requireAuth(["patient", "doctor"]);
+      if (!user) return;
+      const cBox = document.getElementById("mr-consults");
+      const dBox = document.getElementById("mr-docs");
+      renderLoading(cBox, "Loading...");
+      renderLoading(dBox, "Loading...");
+      try {
+        const consults = await ApiClient.get("/api/medical-records/consultations");
+        cBox.innerHTML = consults.length
+          ? consults.map((c) => `<div style="padding:12px;border:1px solid var(--border);border-radius:10px;margin-bottom:10px;"><strong>${escapeHtml(c.doctor_name)}</strong> (${escapeHtml(c.hospital_name)})<div class="text-sm mt-1">${escapeHtml(c.clinical_notes)}</div></div>`).join("")
+          : `<div class="state-box">No consultation notes available.</div>`;
+
+        if (user.role === "patient") {
+          const docs = await ApiClient.get("/api/medical-records/documents");
+          dBox.innerHTML = docs.length
+            ? docs.map((d) => `<div class="flex-between" style="padding:10px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;"><span>${escapeHtml(d.title)}</span><button class="btn btn-sm btn-outline mr-dl" data-id="${d.id}" data-name="${escapeHtml(d.file_name)}">Download</button></div>`).join("")
+            : `<div class="state-box">No documents uploaded.</div>`;
+          dBox.querySelectorAll(".mr-dl").forEach((b) => b.addEventListener("click", () => ApiClient.downloadFile(`/api/medical-records/documents/${b.getAttribute("data-id")}/download`, b.getAttribute("data-name"))));
+        } else {
+          dBox.innerHTML = `<div class="state-box">Select a patient from the Doctor Dashboard to view their authorized documents.</div>`;
+        }
+      } catch (err) {
+        renderError(cBox, err.message);
+      }
+    });
+  </script>
+</body>
+</html>

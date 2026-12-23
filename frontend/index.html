@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediCare AI — AI-Powered Multi-Hospital Healthcare Platform</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <header id="public-navbar"></header>
+
+  <section class="hero">
+    <div class="container">
+      <div class="hero-grid">
+        <div>
+          <div class="hero-pill">AI-Powered Multi-Hospital Healthcare Platform</div>
+          <h1>Your Health, Our Priority.</h1>
+          <p class="lead">
+            Find trusted hospitals, connect with experienced doctors, and book your consultation effortlessly.
+          </p>
+          <div class="hero-cta-row">
+            <a href="/pages/book-appointment.html" class="btn btn-primary btn-lg">Book Appointment</a>
+            <a href="/pages/hospitals.html" class="btn btn-outline btn-lg">Explore Hospitals</a>
+            <a href="/pages/chatbot.html" class="btn btn-secondary btn-lg">Ask AI Assistant</a>
+          </div>
+        </div>
+        <div>
+          <img src="/assets/images/hero-medical.svg" alt="MediCare AI Digital Healthcare" style="border-radius:24px;box-shadow:var(--shadow-lg);" />
+        </div>
+      </div>
+
+      <form class="search-bar-card" id="hero-search-form">
+        <div class="search-bar-grid">
+          <div class="form-group">
+            <label class="form-label" for="hs-hospital">Hospital</label>
+            <input type="text" id="hs-hospital" class="form-control" placeholder="Search hospital name..." />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="hs-doctor">Doctor / Specialty</label>
+            <input type="text" id="hs-doctor" class="form-control" placeholder="Cardiologist, Dr. Sharma..." />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="hs-dept">Department</label>
+            <select id="hs-dept" class="form-control"><option value="">All Departments</option></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="hs-location">Location</label>
+            <select id="hs-location" class="form-control"><option value="">All Cities</option></select>
+          </div>
+          <button type="submit" class="btn btn-primary" style="height:43px;">Search</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2>Featured Partner Hospitals</h2>
+          <p>Verified multi-specialty hospitals with transparent schedules and departments.</p>
+        </div>
+        <a href="/pages/hospitals.html" class="btn btn-outline">View All Hospitals &rarr;</a>
+      </div>
+      <div id="home-hospitals"></div>
+    </div>
+  </section>
+
+  <section class="section section-white" id="departments">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2>Popular Medical Departments</h2>
+          <p>Explore specialized clinical departments across our partner hospitals.</p>
+        </div>
+        <a href="/pages/doctors.html" class="btn btn-outline">Find Specialists &rarr;</a>
+      </div>
+      <div id="home-departments" class="grid-4"></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2>Top Approved Doctors</h2>
+          <p>Verified medical specialists ready for in-person and online consultations.</p>
+        </div>
+        <a href="/pages/doctors.html" class="btn btn-outline">Browse All Doctors &rarr;</a>
+      </div>
+      <div id="home-doctors"></div>
+    </div>
+  </section>
+
+  <section class="section section-white" id="clinical-services">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2>Integrated Care &amp; Live Hospital Beds</h2>
+          <p>Teleconsultation, AI report explanations, online pharmacy, diagnostic labs, and real-time bed counts.</p>
+        </div>
+        <a href="/pages/emergency.html" class="btn btn-danger">24/7 Emergency Assistance</a>
+      </div>
+      <div class="grid-3 mb-4">
+        <a href="/pages/teleconsultation.html" class="card card-hover"><div class="card-body"><div class="dept-icon-box">VC</div><h3 style="font-size:1.05rem;">Video &amp; Audio Consultation</h3><p class="text-xs text-muted mt-1">Consult approved doctors online with live WebRTC video or audio.</p></div></a>
+        <a href="/pages/report-explainer.html" class="card card-hover"><div class="card-body"><div class="dept-icon-box">AI</div><h3 style="font-size:1.05rem;">AI Medical Report Explainer</h3><p class="text-xs text-muted mt-1">Understand lab markers in plain language before your consultation.</p></div></a>
+        <a href="/pages/pharmacy.html" class="card card-hover"><div class="card-body"><div class="dept-icon-box">Rx</div><h3 style="font-size:1.05rem;">Online Pharmacy &amp; Lab Tests</h3><p class="text-xs text-muted mt-1">Order prescribed medicines and book diagnostic laboratory tests.</p></div></a>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <div class="flex-between mb-3">
+            <h3 style="font-size:1.12rem;">Live Hospital Bed Availability</h3>
+            <a href="/pages/beds.html" class="btn btn-sm btn-outline">Full Ward Breakdown &rarr;</a>
+          </div>
+          <div id="home-beds-table"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-white">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2>How MediCare AI Works</h2>
+          <p>Seamless digital healthcare in four clear steps.</p>
+        </div>
+      </div>
+      <div class="grid-4">
+        <div class="card"><div class="card-body"><div class="step-number">1</div><h3 style="font-size:1.05rem;">Discover Hospitals</h3><p class="text-sm text-muted mt-1">Filter trusted hospitals by city, department, and live slot availability.</p></div></div>
+        <div class="card"><div class="card-body"><div class="step-number">2</div><h3 style="font-size:1.05rem;">Smart Match</h3><p class="text-sm text-muted mt-1">Get intelligent appointment slot recommendations tailored to your schedule.</p></div></div>
+        <div class="card"><div class="card-body"><div class="step-number">3</div><h3 style="font-size:1.05rem;">Live Queue Check-In</h3><p class="text-sm text-muted mt-1">Receive your digital token and track your queue position in real time.</p></div></div>
+        <div class="card"><div class="card-body"><div class="step-number">4</div><h3 style="font-size:1.05rem;">Digital Records &amp; Rx</h3><p class="text-sm text-muted mt-1">Access consultation notes, medical documents, and PDF prescriptions securely.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="about">
+    <div class="container">
+      <div class="grid-2" style="align-items:center;">
+        <div>
+          <span class="badge badge-blue mb-2">Healthcare Benefits &amp; AI Assistance</span>
+          <h2 style="font-size:1.9rem;margin-bottom:12px;">Smart Healthcare Navigation &amp; Unified Records</h2>
+          <p class="text-muted mb-3">
+            MediCare AI connects patients with multiple partner hospitals under one roof while keeping hospital operations strictly isolated and patient records protected.
+          </p>
+          <ul style="list-style:none;display:grid;gap:10px;" class="text-sm">
+            <li>&#10004; <strong>Zero Double Booking:</strong> Transactional slot locking across hospitals and doctors.</li>
+            <li>&#10004; <strong>AI Navigation Assistant:</strong> Helps match consultation needs to departments and open slots safely.</li>
+            <li>&#10004; <strong>Automated Reminders:</strong> 24-hour and 1-hour reminders via email and in-app alerts.</li>
+            <li>&#10004; <strong>Privacy-First Records:</strong> Role-based access controls with full audit logging.</li>
+          </ul>
+          <div class="mt-4">
+            <a href="/pages/chatbot.html" class="btn btn-primary">Try AI Healthcare Assistant</a>
+          </div>
+        </div>
+        <div class="card" style="background:linear-gradient(135deg,#0f2a4a,#0d6efd);color:#ffffff;">
+          <div class="card-body" style="padding:32px;">
+            <h3 style="font-size:1.35rem;margin-bottom:10px;">Meet the AI Healthcare Assistant</h3>
+            <p class="text-sm" style="color:#dbeafe;margin-bottom:18px;">
+              Not sure which department to visit? Ask our AI Assistant. It suggests relevant medical specialties, shows approved doctors and hospitals, and links directly to open appointment slots.
+            </p>
+            <div style="background:rgba(255,255,255,0.12);border-radius:12px;padding:14px;font-size:0.88rem;">
+              <div style="color:#bae6fd;">Patient: "I have a skin-related concern. Which doctor should I consult?"</div>
+              <div class="mt-2"><strong>MediCare AI:</strong> "You may want to explore the Dermatology department. Here are our available dermatologists and next open slots."</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-white" id="contact">
+    <div class="container">
+      <div class="grid-2">
+        <div>
+          <h2 style="font-size:1.8rem;margin-bottom:10px;">Contact MediCare AI</h2>
+          <p class="text-muted mb-3">Have questions about hospital onboarding, doctor verification, or patient support? Send us a message.</p>
+          <div class="text-sm" style="display:grid;gap:8px;">
+            <div><strong>Support Email:</strong> support@medicare-ai.com</div>
+            <div><strong>Helpline:</strong> +91-80-4000-2026</div>
+            <div><strong>Emergency Notice:</strong> For urgent medical emergencies, please dial 112 / 108 or visit the nearest ER.</div>
+          </div>
+        </div>
+        <form class="card" id="home-contact-form">
+          <div class="card-body" style="display:grid;gap:12px;">
+            <div class="form-group"><label class="form-label">Your Name</label><input type="text" name="name" class="form-control" required /></div>
+            <div class="form-group"><label class="form-label">Email Address</label><input type="email" name="email" class="form-control" required /></div>
+            <div class="form-group"><label class="form-label">Subject</label><input type="text" name="subject" class="form-control" required /></div>
+            <div class="form-group"><label class="form-label">Message</label><textarea name="message" rows="3" class="form-control" required></textarea></div>
+            <button type="submit" class="btn btn-primary">Send Message</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <footer id="public-footer"></footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/hospitals.js"></script>
+  <script src="/js/doctors.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      renderPublicNavbar("home");
+      renderFooter();
+      initFloatingChatbot();
+
+      const hospBox = document.getElementById("home-hospitals");
+      const docBox = document.getElementById("home-doctors");
+      const deptBox = document.getElementById("home-departments");
+      renderLoading(hospBox, "Loading hospitals...");
+      renderLoading(docBox, "Loading doctors...");
+
+      try {
+        const [hospitals, doctors, depts, locs, bedsData] = await Promise.all([
+          ApiClient.get("/api/hospitals"),
+          ApiClient.get("/api/doctors"),
+          ApiClient.get("/api/departments/unique-names"),
+          ApiClient.get("/api/hospitals/locations"),
+          ApiClient.get("/api/beds"),
+        ]);
+
+        const homeBeds = document.getElementById("home-beds-table");
+        if (homeBeds && bedsData.hospital_summaries) {
+          homeBeds.innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>Hospital</th><th>City</th><th>General Beds</th><th>ICU Beds</th></tr></thead><tbody>
+            ${bedsData.hospital_summaries.map((b) => `<tr><td class="fw-700">${escapeHtml(b.hospital_name)}</td><td>${escapeHtml(b.city)}</td><td><span class="badge badge-green">${b.general_available}</span></td><td><span class="badge badge-blue">${b.icu_available}</span></td></tr>`).join("")}
+          </tbody></table></div>`;
+        }
+
+        const deptSel = document.getElementById("hs-dept");
+        const locSel = document.getElementById("hs-location");
+        depts.forEach((d) => { const o = document.createElement("option"); o.value = d; o.textContent = d; deptSel.appendChild(o); });
+        locs.forEach((l) => { const o = document.createElement("option"); o.value = l; o.textContent = l; locSel.appendChild(o); });
+
+        hospBox.innerHTML = `<div class="grid-3">${hospitals.slice(0, 3).map(renderHospitalCard).join("")}</div>`;
+        docBox.innerHTML = `<div class="grid-3">${doctors.slice(0, 3).map((d) => renderDoctorCard(d)).join("")}</div>`;
+        deptBox.innerHTML = depts.slice(0, 8).map((name) => `
+          <a href="/pages/doctors.html?department=${encodeURIComponent(name)}" class="card card-hover">
+            <div class="card-body">
+              <div class="dept-icon-box">+</div>
+              <h3 style="font-size:1.05rem;">${escapeHtml(name)}</h3>
+              <p class="text-xs text-muted mt-1">View approved ${escapeHtml(name)} specialists</p>
+            </div>
+          </a>
+        `).join("");
+      } catch (err) {
+        renderError(hospBox, err.message);
+        renderError(docBox, err.message);
+      }
+
+      document.getElementById("hero-search-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const hosp = document.getElementById("hs-hospital").value.trim();
+        const doc = document.getElementById("hs-doctor").value.trim();
+        const dept = document.getElementById("hs-dept").value;
+        const loc = document.getElementById("hs-location").value;
+        if (doc) {
+          const p = new URLSearchParams();
+          p.set("search", doc);
+          if (dept) p.set("department", dept);
+          if (loc) p.set("city", loc);
+          window.location.href = `/pages/doctors.html?${p.toString()}`;
+        } else {
+          const p = new URLSearchParams();
+          if (hosp) p.set("search", hosp);
+          if (dept) p.set("department", dept);
+          if (loc) p.set("city", loc);
+          window.location.href = `/pages/hospitals.html?${p.toString()}`;
+        }
+      });
+
+      document.getElementById("home-contact-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const f = e.target;
+        try {
+          const res = await ApiClient.post("/api/auth/contact", {
+            name: f.name.value, email: f.email.value, subject: f.subject.value, message: f.message.value
+          });
+          showToast(res.message, "success");
+          f.reset();
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+    });
+  </script>
+</body>
+</html>

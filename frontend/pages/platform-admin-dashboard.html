@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Platform Admin Dashboard — MediCare AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="dashboard-shell">
+    <aside class="sidebar" id="dash-sidebar">
+      <a href="/index.html" class="sidebar-brand">
+        <img src="/assets/images/medicare-logo.svg" alt="MediCare AI" />
+        <span>MediCare AI</span>
+      </a>
+      <div class="sidebar-role-tag">Platform Super Admin</div>
+      <nav class="sidebar-nav">
+        <button class="sidebar-item active" data-panel="overview">Dashboard</button>
+        <button class="sidebar-item" data-panel="hospitals">Hospitals</button>
+        <button class="sidebar-item" data-panel="hospital-admins">Hospital Admins</button>
+        <button class="sidebar-item" data-panel="users">Platform Users</button>
+        <button class="sidebar-item" data-panel="appointments">All Appointments</button>
+        <button class="sidebar-item" data-panel="beds">Hospital Beds</button>
+        <button class="sidebar-item" data-panel="pharmacy">Pharmacy</button>
+        <button class="sidebar-item" data-panel="labs">Laboratory &amp; Test Booking</button>
+        <button class="sidebar-item" data-panel="teleconsult">Teleconsultations &amp; AI</button>
+        <button class="sidebar-item" data-panel="emergency">Emergency Directory</button>
+        <button class="sidebar-item" data-panel="activity">Live Activity Log</button>
+        <button class="sidebar-item" data-panel="analytics">Platform Analytics</button>
+        <button class="sidebar-item" data-panel="settings">Settings &amp; Audit Logs</button>
+        <button class="sidebar-item" id="sidebar-logout-btn" style="margin-top:auto;color:#fca5a5;">Logout</button>
+      </nav>
+    </aside>
+
+    <div class="dashboard-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle-btn" id="sidebar-toggle-btn">&#9776;</button>
+          <div>
+            <div class="fw-700">Platform Administration</div>
+            <div class="text-xs text-muted">Super Admin: <span id="topbar-user-name">Platform Admin</span></div>
+          </div>
+        </div>
+      </header>
+
+      <main class="dashboard-content">
+        <section class="dash-panel active" id="panel-overview">
+          <div class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-label">Total Hospitals</div><div class="kpi-value" id="pa-kpi-hospitals">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Active Hospitals</div><div class="kpi-value" id="pa-kpi-active">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Pending Approvals</div><div class="kpi-value" id="pa-kpi-pending">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Total Doctors</div><div class="kpi-value" id="pa-kpi-doctors">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Total Patients</div><div class="kpi-value" id="pa-kpi-patients">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Total Appointments</div><div class="kpi-value" id="pa-kpi-appts">0</div></div>
+          </div>
+          <div class="grid-2">
+            <div class="chart-card"><h3 class="mb-2" style="font-size:1.05rem;">Hospital-wise Bookings</h3><div class="chart-box"><canvas id="plat-chart-hospitals"></canvas></div></div>
+            <div class="chart-card"><h3 class="mb-2" style="font-size:1.05rem;">Department Popularity</h3><div class="chart-box"><canvas id="plat-chart-depts"></canvas></div></div>
+          </div>
+        </section>
+
+        <section class="dash-panel" id="panel-hospitals">
+          <div class="card mb-4"><div class="card-body">
+            <h2 style="font-size:1.15rem;" class="mb-3">Onboard New Hospital</h2>
+            <form id="pa-add-hosp-form" class="grid-3" style="gap:12px;">
+              <input type="text" name="name" class="form-control" placeholder="Hospital Name" required />
+              <input type="text" name="city" class="form-control" placeholder="City" required />
+              <input type="text" name="state" class="form-control" placeholder="State" />
+              <input type="text" name="address" class="form-control" placeholder="Full Address" required />
+              <input type="text" name="phone" class="form-control" placeholder="Phone" required />
+              <input type="email" name="email" class="form-control" placeholder="Official Email" required />
+              <input type="text" name="facilities" class="form-control" placeholder="Facilities (comma separated)" />
+              <input type="text" name="description" class="form-control" placeholder="Description" />
+              <button type="submit" class="btn btn-primary">Add Hospital</button>
+            </form>
+          </div></div>
+          <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Registered Hospitals</h2><div id="pa-hospitals-table"></div></div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-hospital-admins">
+          <div class="card mb-4"><div class="card-body">
+            <h2 style="font-size:1.15rem;" class="mb-3">Assign Hospital Administrator</h2>
+            <form id="pa-add-ha-form" class="grid-3" style="gap:12px;">
+              <input type="text" name="full_name" class="form-control" placeholder="Admin Full Name" required />
+              <input type="email" name="email" class="form-control" placeholder="Email" required />
+              <input type="text" name="phone" class="form-control" placeholder="Phone" />
+              <select name="hospital_id" id="pa-ha-hosp-select" class="form-control" required></select>
+              <input type="text" name="title" class="form-control" placeholder="Title (e.g. Chief Admin)" />
+              <input type="password" name="password" class="form-control" placeholder="Password (min 8 chars)" minlength="8" required />
+              <button type="submit" class="btn btn-primary">Create Hospital Admin</button>
+            </form>
+          </div></div>
+          <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Hospital Administrators</h2><div id="pa-ha-table"></div></div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-users">
+          <div class="card"><div class="card-body">
+            <div class="flex-between mb-3">
+              <h2 style="font-size:1.2rem;">Platform Users</h2>
+              <select id="pa-user-role-filter" class="form-control" style="max-width:200px;">
+                <option value="">All Roles</option>
+                <option value="patient">Patients</option>
+                <option value="doctor">Doctors</option>
+                <option value="hospital_admin">Hospital Admins</option>
+                <option value="platform_admin">Platform Admins</option>
+              </select>
+            </div>
+            <div id="pa-users-table"></div>
+          </div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-appointments">
+          <div class="card"><div class="card-body"><h2 style="font-size:1.2rem;" class="mb-3">Platform-Wide Appointments</h2><div id="pa-appts-table"></div></div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-beds">
+          <div class="card mb-4"><div class="card-body"><h2 style="font-size:1.2rem;" class="mb-3">Hospital Bed Availability (All Hospitals)</h2><div id="pa-beds-summary"></div></div></div>
+          <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Department-Wise Wards (Authorized Updates)</h2><div id="pa-beds-wards"></div></div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-pharmacy">
+          <div class="card mb-4"><div class="card-body">
+            <h2 style="font-size:1.15rem;" class="mb-3">Add Medicine to Hospital Pharmacy</h2>
+            <form id="pa-add-med-form" class="grid-3" style="gap:12px;">
+              <select name="hospital_id" id="pa-med-hosp-select" class="form-control" required></select>
+              <input type="text" name="name" class="form-control" placeholder="Medicine Name" required />
+              <input type="text" name="generic_name" class="form-control" placeholder="Generic Name" />
+              <input type="text" name="dosage_form" class="form-control" placeholder="Dosage Form (Tablet/Syrup)" />
+              <input type="number" name="unit_price" class="form-control" placeholder="Price (INR)" step="0.01" required />
+              <input type="number" name="stock_quantity" class="form-control" placeholder="Stock Qty" min="0" required />
+              <button type="submit" class="btn btn-primary">Add Medicine</button>
+            </form>
+          </div></div>
+          <div class="card mb-4"><div class="card-body"><h2 style="font-size:1.2rem;" class="mb-3">All Online Pharmacy Orders</h2><div id="pa-pharmacy-orders"></div></div></div>
+          <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Hospital Medicine Inventory</h2><div id="pa-pharmacy-meds"></div></div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-labs">
+          <div class="card mb-4"><div class="card-body">
+            <h2 style="font-size:1.15rem;" class="mb-3">Add Laboratory Diagnostic Test</h2>
+            <form id="pa-add-lab-form" class="grid-3" style="gap:12px;">
+              <select name="hospital_id" id="pa-lab-hosp-select" class="form-control" required></select>
+              <input type="text" name="name" class="form-control" placeholder="Test Name" required />
+              <input type="text" name="category" class="form-control" placeholder="Category" value="Diagnostics" required />
+              <input type="number" name="price" class="form-control" placeholder="Price (INR)" required />
+              <input type="number" name="turnaround_hours" class="form-control" placeholder="Turnaround (hours)" value="12" />
+              <input type="text" name="preparation_instructions" class="form-control" placeholder="Prep instructions" />
+              <button type="submit" class="btn btn-primary">Add Lab Test</button>
+            </form>
+          </div></div>
+          <div class="card mb-4"><div class="card-body"><h2 style="font-size:1.2rem;" class="mb-3">All Laboratory Test Bookings &amp; Reports</h2><div id="pa-lab-bookings"></div></div></div>
+          <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Available Lab Tests Across Hospitals</h2><div id="pa-lab-tests"></div></div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-teleconsult">
+          <div class="card mb-4"><div class="card-body"><h2 style="font-size:1.2rem;" class="mb-3">Online Video &amp; Audio Consultations</h2><div id="pa-teleconsult-table"></div></div></div>
+          <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">AI Medical Report Explainer &amp; Teleconsult Activity</h2><div id="pa-ai-activity"></div></div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-emergency">
+          <div class="card"><div class="card-body"><h2 style="font-size:1.2rem;" class="mb-3">Hospital Emergency Departments &amp; Contacts</h2><div id="pa-emergency-table"></div></div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-activity">
+          <div class="card"><div class="card-body">
+            <div class="flex-between mb-3">
+              <div><h2 style="font-size:1.2rem;">Live Website Activity (Patient &amp; Doctor Actions)</h2><p class="text-sm text-muted">Every frontend action saved in backend across all hospitals.</p></div>
+              <button class="btn btn-sm btn-outline" id="pa-refresh-activity-btn">Refresh</button>
+            </div>
+            <div id="pa-activity-table"></div>
+          </div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-analytics">
+          <div class="card mb-4"><div class="card-body flex gap-2 flex-wrap" style="align-items:end;">
+            <div class="form-group"><label class="form-label">Filter Hospital</label><select id="pa-an-hosp" class="form-control"><option value="">All Hospitals</option></select></div>
+            <div class="form-group"><label class="form-label">Start Date</label><input type="date" id="pa-an-start" class="form-control" /></div>
+            <div class="form-group"><label class="form-label">End Date</label><input type="date" id="pa-an-end" class="form-control" /></div>
+            <button id="pa-an-apply-btn" class="btn btn-primary">Apply</button>
+            <button id="pa-export-csv-btn" class="btn btn-outline">Export Platform CSV</button>
+          </div></div>
+          <div class="grid-2">
+            <div class="chart-card"><h3 class="mb-2" style="font-size:1.05rem;">Monthly Platform Activity</h3><div class="chart-box"><canvas id="plat-chart-monthly"></canvas></div></div>
+            <div class="chart-card"><h3 class="mb-2" style="font-size:1.05rem;">Overall Appointment Status</h3><div class="chart-box"><canvas id="plat-chart-status"></canvas></div></div>
+          </div>
+        </section>
+
+        <section class="dash-panel" id="panel-settings">
+          <div class="grid-2">
+            <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">System Configuration</h2><div id="pa-sys-settings"></div></div></div>
+            <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Recent Security Audit Logs</h2><div id="pa-audit-logs"></div></div></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/analytics.js"></script>
+  <script src="/js/admin.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => PlatformAdminDashboard.init());
+  </script>
+</body>
+</html>

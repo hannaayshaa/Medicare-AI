@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hospital Admin Dashboard — MediCare AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="dashboard-shell">
+    <aside class="sidebar" id="dash-sidebar">
+      <a href="/index.html" class="sidebar-brand">
+        <img src="/assets/images/medicare-logo.svg" alt="MediCare AI" />
+        <span>MediCare AI</span>
+      </a>
+      <div class="sidebar-role-tag">Hospital Admin</div>
+      <nav class="sidebar-nav">
+        <button class="sidebar-item active" data-panel="overview">Dashboard</button>
+        <button class="sidebar-item" data-panel="hospital-profile">Hospital Profile</button>
+        <button class="sidebar-item" data-panel="departments">Departments</button>
+        <button class="sidebar-item" data-panel="doctors">Doctors</button>
+        <button class="sidebar-item" data-panel="patients">Patients</button>
+        <button class="sidebar-item" data-panel="appointments">Appointments</button>
+        <button class="sidebar-item" data-panel="queue">Queue Management</button>
+        <button class="sidebar-item" data-panel="beds">Bed Availability</button>
+        <button class="sidebar-item" data-panel="pharmacy">Pharmacy</button>
+        <button class="sidebar-item" data-panel="labs">Laboratory &amp; Test Booking</button>
+        <button class="sidebar-item" data-panel="teleconsult">Video/Audio &amp; Emergency</button>
+        <button class="sidebar-item" data-panel="activity">Live Activity Log</button>
+        <button class="sidebar-item" data-panel="analytics">Analytics</button>
+        <button class="sidebar-item" data-panel="notifications">Notifications</button>
+        <button class="sidebar-item" id="sidebar-logout-btn" style="margin-top:auto;color:#fca5a5;">Logout</button>
+      </nav>
+    </aside>
+
+    <div class="dashboard-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle-btn" id="sidebar-toggle-btn">&#9776;</button>
+          <div>
+            <div class="fw-700">Hospital Administration</div>
+            <div class="text-xs text-muted"><span id="topbar-user-name">Admin</span> &bull; <span id="ha-hospital-badge" class="badge badge-blue">Hospital</span></div>
+          </div>
+        </div>
+      </header>
+
+      <main class="dashboard-content">
+        <section class="dash-panel active" id="panel-overview">
+          <div class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-label">Hospital Appointments</div><div class="kpi-value" id="ha-kpi-appts">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Today's Visits</div><div class="kpi-value" id="ha-kpi-today">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Affiliated Doctors</div><div class="kpi-value" id="ha-kpi-doctors">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Active Departments</div><div class="kpi-value" id="ha-kpi-depts">0</div></div>
+          </div>
+          <div class="grid-2">
+            <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Pending Doctor Approvals</h2><div id="ha-pending-docs"></div></div></div>
+            <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Recent Hospital Appointments</h2><div id="ha-recent-appts"></div></div></div>
+          </div>
+        </section>
+
+        <section class="dash-panel" id="panel-hospital-profile">
+          <div class="card" style="max-width:760px;"><div class="card-body">
+            <h2 style="font-size:1.2rem;" class="mb-3">Manage Hospital Information</h2>
+            <form id="ha-hosp-form" style="display:grid;gap:12px;">
+              <div class="grid-2">
+                <div class="form-group"><label class="form-label">Hospital Name</label><input type="text" name="name" class="form-control" required /></div>
+                <div class="form-group"><label class="form-label">City</label><input type="text" name="city" class="form-control" required /></div>
+              </div>
+              <div class="grid-2">
+                <div class="form-group"><label class="form-label">State</label><input type="text" name="state" class="form-control" /></div>
+                <div class="form-group"><label class="form-label">Phone</label><input type="text" name="phone" class="form-control" required /></div>
+              </div>
+              <div class="grid-2">
+                <div class="form-group"><label class="form-label">Email</label><input type="email" name="email" class="form-control" required /></div>
+                <div class="form-group"><label class="form-label">Facilities (comma-separated)</label><input type="text" name="facilities" class="form-control" /></div>
+              </div>
+              <div class="form-group"><label class="form-label">Address</label><input type="text" name="address" class="form-control" required /></div>
+              <div class="form-group"><label class="form-label">Description</label><textarea name="description" rows="3" class="form-control"></textarea></div>
+              <button type="submit" class="btn btn-primary">Save Hospital Details</button>
+            </form>
+          </div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-departments">
+          <div class="grid-3">
+            <div class="card"><div class="card-body">
+              <h2 style="font-size:1.15rem;" class="mb-3">Add Department</h2>
+              <form id="ha-add-dept-form" style="display:grid;gap:12px;">
+                <div class="form-group"><label class="form-label">Department Name</label><input type="text" name="name" class="form-control" required /></div>
+                <div class="form-group"><label class="form-label">Description</label><textarea name="description" rows="2" class="form-control"></textarea></div>
+                <div class="form-group"><label class="form-label">Default Fee (INR)</label><input type="number" name="consultation_fee_default" class="form-control" /></div>
+                <button type="submit" class="btn btn-primary">Add Department</button>
+              </form>
+            </div></div>
+            <div class="card" style="grid-column:span 2;"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Hospital Departments</h2><div id="ha-depts-list"></div></div></div>
+          </div>
+        </section>
+
+        <section class="dash-panel" id="panel-doctors">
+          <div class="card mb-4"><div class="card-body">
+            <h2 style="font-size:1.15rem;" class="mb-3">Add Doctor to Hospital</h2>
+            <form id="ha-add-doc-form" class="grid-3" style="gap:12px;">
+              <input type="text" name="full_name" class="form-control" placeholder="Dr. Full Name" required />
+              <input type="email" name="email" class="form-control" placeholder="Email" required />
+              <input type="text" name="phone" class="form-control" placeholder="Phone" required />
+              <input type="text" name="specialization" class="form-control" placeholder="Specialization" required />
+              <input type="text" name="qualifications" class="form-control" placeholder="Qualifications" required />
+              <select name="department_id" id="ha-doc-dept-select" class="form-control" required></select>
+              <input type="number" name="experience_years" class="form-control" placeholder="Exp (years)" value="5" />
+              <input type="number" name="consultation_fee" class="form-control" placeholder="Fee (INR)" value="700" />
+              <input type="password" name="password" class="form-control" placeholder="Initial Password" minlength="8" required />
+              <button type="submit" class="btn btn-primary">Create &amp; Approve Doctor</button>
+            </form>
+          </div></div>
+          <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Hospital Doctors</h2><div id="ha-doctors-table"></div></div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-patients">
+          <div class="card"><div class="card-body"><h2 style="font-size:1.2rem;" class="mb-3">Registered Hospital Patients</h2><div id="ha-patients-table"></div></div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-appointments">
+          <div class="card"><div class="card-body"><h2 style="font-size:1.2rem;" class="mb-3">Hospital Appointments</h2><div id="ha-appts-table"></div></div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-queue">
+          <div class="card"><div class="card-body"><h2 style="font-size:1.2rem;" class="mb-3">Today's Live Hospital Queue</h2><div id="ha-queue-box"></div></div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-analytics">
+          <div class="card mb-4"><div class="card-body flex gap-2 flex-wrap" style="align-items:end;">
+            <div class="form-group"><label class="form-label">Department</label><select id="ha-an-dept" class="form-control"><option value="">All Departments</option></select></div>
+            <div class="form-group"><label class="form-label">Start Date</label><input type="date" id="ha-an-start" class="form-control" /></div>
+            <div class="form-group"><label class="form-label">End Date</label><input type="date" id="ha-an-end" class="form-control" /></div>
+            <button id="ha-an-apply-btn" class="btn btn-primary">Apply Filters</button>
+            <button id="ha-export-csv-btn" class="btn btn-outline">Export CSV</button>
+          </div></div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-label">Total</div><div class="kpi-value" id="an-total">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Daily</div><div class="kpi-value" id="an-daily">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Weekly</div><div class="kpi-value" id="an-weekly">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Monthly</div><div class="kpi-value" id="an-monthly">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Completed</div><div class="kpi-value" id="an-completed">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Cancelled</div><div class="kpi-value" id="an-cancelled">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Pending</div><div class="kpi-value" id="an-pending">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">No-Show</div><div class="kpi-value" id="an-noshow">0</div></div>
+          </div>
+
+          <div class="grid-2 mb-4">
+            <div class="chart-card"><h3 class="mb-2" style="font-size:1.05rem;">Daily Appointment Trend</h3><div class="chart-box"><canvas id="chart-daily-line"></canvas></div></div>
+            <div class="chart-card"><h3 class="mb-2" style="font-size:1.05rem;">Monthly Appointments</h3><div class="chart-box"><canvas id="chart-monthly-bar"></canvas></div></div>
+          </div>
+          <div class="grid-3">
+            <div class="chart-card"><h3 class="mb-2" style="font-size:1.05rem;">Popular Departments</h3><div class="chart-box"><canvas id="chart-dept-doughnut"></canvas></div></div>
+            <div class="chart-card"><h3 class="mb-2" style="font-size:1.05rem;">Appointment Status</h3><div class="chart-box"><canvas id="chart-status-pie"></canvas></div></div>
+            <div class="chart-card"><h3 class="mb-2" style="font-size:1.05rem;">Doctor Slot Availability</h3><div class="chart-box"><canvas id="chart-doc-avail"></canvas></div></div>
+          </div>
+        </section>
+
+        <section class="dash-panel" id="panel-beds">
+          <div class="card mb-4"><div class="card-body">
+            <h2 style="font-size:1.15rem;" class="mb-3">Add Bed Ward</h2>
+            <form id="ha-add-bed-form" class="grid-3" style="gap:12px;">
+              <input type="text" name="ward_name" class="form-control" placeholder="Ward Name (e.g. Surgical ICU)" required />
+              <select name="bed_category" class="form-control"><option value="general">General Beds</option><option value="icu">ICU Beds</option></select>
+              <select name="department_id" id="ha-bed-dept-select" class="form-control"><option value="">Hospital-Wide</option></select>
+              <input type="number" name="total_beds" class="form-control" placeholder="Total Beds" min="0" required />
+              <input type="number" name="available_beds" class="form-control" placeholder="Available Beds" min="0" required />
+              <input type="number" name="occupied_beds" class="form-control" placeholder="Occupied Beds" min="0" required />
+              <input type="number" name="reserved_beds" class="form-control" placeholder="Reserved Beds" value="0" min="0" />
+              <button type="submit" class="btn btn-primary">Add Ward</button>
+            </form>
+          </div></div>
+          <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Hospital Bed Availability (Staff Authorized Updates)</h2><div id="ha-beds-table"></div></div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-pharmacy">
+          <div class="card mb-4"><div class="card-body">
+            <h2 style="font-size:1.15rem;" class="mb-3">Add Medicine to Hospital Pharmacy</h2>
+            <form id="ha-add-med-form" class="grid-3" style="gap:12px;">
+              <input type="text" name="name" class="form-control" placeholder="Medicine Name" required />
+              <input type="text" name="generic_name" class="form-control" placeholder="Generic Name" />
+              <input type="text" name="category" class="form-control" placeholder="Category" />
+              <input type="text" name="dosage_form" class="form-control" placeholder="Dosage Form (Tablet/Syrup)" />
+              <input type="number" name="unit_price" class="form-control" placeholder="Price (INR)" step="0.01" required />
+              <input type="number" name="stock_quantity" class="form-control" placeholder="Stock Qty" min="0" required />
+              <button type="submit" class="btn btn-primary">Add Medicine</button>
+            </form>
+          </div></div>
+          <div class="card mb-4"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Pharmacy Orders</h2><div id="ha-pharmacy-orders"></div></div></div>
+          <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Hospital Medicine Inventory</h2><div id="ha-pharmacy-meds"></div></div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-labs">
+          <div class="card mb-4"><div class="card-body">
+            <h2 style="font-size:1.15rem;" class="mb-3">Add Diagnostic Lab Test</h2>
+            <form id="ha-add-lab-form" class="grid-3" style="gap:12px;">
+              <input type="text" name="name" class="form-control" placeholder="Test Name" required />
+              <input type="text" name="category" class="form-control" placeholder="Category" value="Diagnostics" required />
+              <input type="number" name="price" class="form-control" placeholder="Price (INR)" required />
+              <input type="number" name="turnaround_hours" class="form-control" placeholder="Turnaround (hours)" value="12" />
+              <input type="text" name="preparation_instructions" class="form-control" placeholder="Prep instructions" />
+              <button type="submit" class="btn btn-primary">Add Lab Test</button>
+            </form>
+          </div></div>
+          <div class="card mb-4"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Laboratory Bookings &amp; Report Upload</h2><div id="ha-lab-bookings"></div></div></div>
+          <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Available Lab Tests</h2><div id="ha-lab-tests"></div></div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-teleconsult">
+          <div class="card mb-4"><div class="card-body"><h2 style="font-size:1.2rem;" class="mb-3">Hospital Online Video &amp; Audio Consultations</h2><div id="ha-teleconsult-table"></div></div></div>
+          <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Hospital Emergency Department &amp; Live ICU Snapshot</h2><div id="ha-emergency-box"></div></div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-activity">
+          <div class="card"><div class="card-body">
+            <div class="flex-between mb-3">
+              <div>
+                <h2 style="font-size:1.2rem;">Live Hospital Activity &amp; Audit Log</h2>
+                <p class="text-sm text-muted">All patient and doctor actions recorded in the backend for your hospital.</p>
+              </div>
+              <button class="btn btn-sm btn-outline" id="ha-refresh-activity-btn">Refresh</button>
+            </div>
+            <div id="ha-activity-table"></div>
+          </div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-notifications">
+          <h2 style="font-size:1.2rem;" class="mb-3">Notifications</h2>
+          <div id="ha-notifications-box"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/appointments.js"></script>
+  <script src="/js/notifications.js"></script>
+  <script src="/js/analytics.js"></script>
+  <script src="/js/admin.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => HospitalAdminDashboard.init());
+  </script>
+</body>
+</html>

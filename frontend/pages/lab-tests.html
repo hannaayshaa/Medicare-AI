@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratory Test Booking — MediCare AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <header id="public-navbar"></header>
+
+  <main class="container" style="padding:36px 24px 64px;">
+    <div class="section-header">
+      <div>
+        <h1>Laboratory &amp; Diagnostic Test Booking</h1>
+        <p>Browse diagnostic tests, select a partner laboratory, book a slot, upload reports, and download results.</p>
+      </div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-body">
+        <div class="flex-between mb-3 flex-wrap">
+          <h2 style="font-size:1.2rem;">Available Diagnostic Tests</h2>
+          <div class="flex gap-2">
+            <input type="text" id="lab-search" class="form-control" style="max-width:220px;" placeholder="Search test..." />
+            <select id="lab-hosp-filter" class="form-control" style="max-width:240px;"><option value="">All Laboratories / Hospitals</option></select>
+            <button id="lab-search-btn" class="btn btn-primary btn-sm">Filter</button>
+          </div>
+        </div>
+        <div id="lab-tests-grid"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <h2 style="font-size:1.2rem;" class="mb-3">My Laboratory Bookings &amp; Reports</h2>
+        <div id="lab-bookings-list"></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="lab-book-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="lb-modal-title">Book Laboratory Test</h3>
+        <button id="lb-close" class="btn btn-sm btn-secondary">&times;</button>
+      </div>
+      <form id="lb-form" style="display:grid;gap:12px;">
+        <div id="lb-test-info" class="text-sm text-muted"></div>
+        <div class="form-group"><label class="form-label">Appointment Date</label><input type="date" id="lb-date" class="form-control" required /></div>
+        <div class="form-group">
+          <label class="form-label">Time Slot</label>
+          <select id="lb-slot" class="form-control">
+            <option value="07:30 - 08:00">07:30 - 08:00 (Morning Fasting)</option>
+            <option value="08:30 - 09:00">08:30 - 09:00</option>
+            <option value="10:30 - 11:00">10:30 - 11:00</option>
+            <option value="15:00 - 15:30">15:00 - 15:30</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Notes (Optional)</label><input type="text" id="lb-notes" class="form-control" /></div>
+        <button type="submit" class="btn btn-primary">Confirm Lab Booking</button>
+      </form>
+    </div>
+  </div>
+
+  <footer id="public-footer"></footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      renderPublicNavbar("labs");
+      renderFooter();
+      initFloatingChatbot();
+
+      const user = ApiClient.getUser();
+      let selectedTest = null;
+
+      const loadTests = async () => {
+        const box = document.getElementById("lab-tests-grid");
+        renderLoading(box, "Loading lab tests...");
+        const params = new URLSearchParams();
+        const s = document.getElementById("lab-search").value.trim();
+        const hid = document.getElementById("lab-hosp-filter").value;
+        if (s) params.set("search", s);
+        if (hid) params.set("hospital_id", hid);
+        const tests = await ApiClient.get(`/api/labs/tests?${params.toString()}`);
+        if (!tests.length) return renderEmpty(box, "No diagnostic tests found");
+        box.innerHTML = `<div class="grid-3">${tests.map((t) => `
+          <div class="card card-hover"><div class="card-body">
+            <div class="flex-between mb-1"><span class="badge badge-blue">${escapeHtml(t.category)}</span><strong style="color:var(--primary);">&#8377;${t.price}</strong></div>
+            <h3 style="font-size:1.05rem;">${escapeHtml(t.name)}</h3>
+            <div class="text-xs text-muted mb-2">${escapeHtml(t.hospital_name)} (${escapeHtml(t.hospital_city)})</div>
+            <p class="text-xs text-muted mb-2">${escapeHtml(t.description || "")}</p>
+            <div class="text-xs mb-3"><strong>Prep:</strong> ${escapeHtml(t.preparation_instructions || "None")} &bull; <strong>Report:</strong> ~${t.turnaround_hours}h</div>
+            <button class="btn btn-primary btn-sm lb-open-btn" data-test='${JSON.stringify(t)}'>Book Test</button>
+          </div></div>
+        `).join("")}</div>`;
+
+        box.querySelectorAll(".lb-open-btn").forEach((b) => {
+          b.addEventListener("click", () => {
+            if (!user || user.role !== "patient") {
+              showToast("Please log in as a Patient to book a laboratory test.", "warning");
+              window.location.href = "/pages/login.html";
+              return;
+            }
+            selectedTest = JSON.parse(b.getAttribute("data-test"));
+            document.getElementById("lb-modal-title").textContent = `Book: ${selectedTest.name}`;
+            document.getElementById("lb-test-info").textContent = `${selectedTest.hospital_name} • ₹${selectedTest.price} • ${selectedTest.preparation_instructions || ""}`;
+            document.getElementById("lb-date").value = new Date().toISOString().slice(0, 10);
+            document.getElementById("lab-book-modal").classList.add("open");
+          });
+        });
+      };
+
+      const loadBookings = async () => {
+        const box = document.getElementById("lab-bookings-list");
+        if (!user || user.role !== "patient") {
+          box.innerHTML = `<div class="state-box">Log in as a Patient to view lab appointments, upload reports, and download test results.</div>`;
+          return;
+        }
+        renderLoading(box, "Loading your lab bookings...");
+        const list = await ApiClient.get("/api/labs/bookings");
+        if (!list.length) return renderEmpty(box, "No laboratory bookings yet");
+        box.innerHTML = `<div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Code</th><th>Test &amp; Lab</th><th>Date &amp; Slot</th><th>Status</th><th>Reports</th></tr></thead>
+          <tbody>
+            ${list.map((b) => `
+              <tr>
+                <td class="fw-700">${escapeHtml(b.booking_code)}</td>
+                <td><div class="fw-600">${escapeHtml(b.lab_test_name)}</div><div class="text-xs text-muted">${escapeHtml(b.hospital_name)}</div></td>
+                <td>${escapeHtml(b.appointment_date)}<br><span class="text-xs text-muted">${escapeHtml(b.time_slot)}</span></td>
+                <td>${statusBadge(b.status)}</td>
+                <td>
+                  <div class="flex gap-2 flex-wrap">
+                    ${b.has_report ? `<button class="btn btn-sm btn-primary lb-dl" data-id="${b.id}" data-name="${escapeHtml(b.report_file_name || "report.pdf")}">Download Report</button>` : ""}
+                    <label class="btn btn-sm btn-outline" style="cursor:pointer;">Upload Report<input type="file" class="lb-up-input" data-id="${b.id}" style="display:none;" /></label>
+                  </div>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table></div>`;
+
+        box.querySelectorAll(".lb-dl").forEach((btn) => {
+          btn.addEventListener("click", () => ApiClient.downloadFile(`/api/labs/bookings/${btn.getAttribute("data-id")}/report/download`, btn.getAttribute("data-name")));
+        });
+        box.querySelectorAll(".lb-up-input").forEach((inp) => {
+          inp.addEventListener("change", async () => {
+            if (!inp.files.length) return;
+            const fd = new FormData();
+            fd.append("file", inp.files[0]);
+            try {
+              await ApiClient.post(`/api/labs/bookings/${inp.getAttribute("data-id")}/report`, fd);
+              showToast("Lab report uploaded!", "success");
+              loadBookings();
+            } catch (err) {
+              showToast(err.message, "error");
+            }
+          });
+        });
+      };
+
+      const hospitals = await ApiClient.get("/api/hospitals");
+      const hSel = document.getElementById("lab-hosp-filter");
+      hospitals.forEach((h) => { const o = document.createElement("option"); o.value = h.id; o.textContent = `${h.name} (${h.city})`; hSel.appendChild(o); });
+
+      document.getElementById("lb-close").addEventListener("click", () => document.getElementById("lab-book-modal").classList.remove("open"));
+      document.getElementById("lab-search-btn").addEventListener("click", loadTests);
+      document.getElementById("lb-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!selectedTest) return;
+        try {
+          await ApiClient.post("/api/labs/bookings", {
+            hospital_id: selectedTest.hospital_id,
+            lab_test_id: selectedTest.id,
+            appointment_date: document.getElementById("lb-date").value,
+            time_slot: document.getElementById("lb-slot").value,
+            notes: document.getElementById("lb-notes").value || null,
+          });
+          document.getElementById("lab-book-modal").classList.remove("open");
+          showToast("Laboratory test appointment booked!", "success");
+          loadBookings();
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+
+      await Promise.all([loadTests(), loadBookings()]);
+    });
+  </script>
+</body>
+</html>

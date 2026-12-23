@@ -1,0 +1,146 @@
+﻿{
+  "info": {
+    "name": "MediCare AI Multi-Hospital API",
+    "_postman_id": "medicare-ai-collection-v1",
+    "description": "Postman-compatible API collection for MediCare AI: Authentication, Hospitals, Departments, Doctors, Smart Recommendations, Appointments, Live Queue, Digital Medical Records, Prescriptions, Analytics, Notifications, and AI Assistant.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "System & Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/health" }
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Login (Patient / Doctor / Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"patient@medicare-ai.com\",\n  \"password\": \"MediCare@123\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Register Patient",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Asha Nair\",\n  \"email\": \"asha.nair@example.com\",\n  \"phone\": \"+91-9800011223\",\n  \"date_of_birth\": \"1996-04-15\",\n  \"gender\": \"Female\",\n  \"address\": \"Bengaluru, India\",\n  \"password\": \"StrongPass@123\",\n  \"consent_accepted\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register/patient"
+          }
+        },
+        {
+          "name": "Get Current User",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hospitals & Doctors",
+      "item": [
+        {
+          "name": "List Approved Hospitals",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/hospitals" }
+        },
+        {
+          "name": "List Approved Doctors",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/doctors" }
+        },
+        {
+          "name": "Get Doctor Available Slots",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/doctors/1/slots?hospital_id=1" }
+        }
+      ]
+    },
+    {
+      "name": "Appointments & Recommendations",
+      "item": [
+        {
+          "name": "Smart Appointment Recommendations",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"department_name\": \"Cardiology\",\n  \"preferred_time_window\": \"morning\",\n  \"consultation_type\": \"in_person\"\n}"
+            },
+            "url": "{{baseUrl}}/api/appointments/recommendations"
+          }
+        },
+        {
+          "name": "Book Appointment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hospital_id\": 1,\n  \"department_id\": 1,\n  \"doctor_id\": 1,\n  \"slot_id\": 1,\n  \"consultation_type\": \"in_person\",\n  \"reason\": \"Routine cardiac consultation\"\n}"
+            },
+            "url": "{{baseUrl}}/api/appointments"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Live Queue, Records, Analytics & AI",
+      "item": [
+        {
+          "name": "Queue Check-In",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"appointment_id\": 1\n}" },
+            "url": "{{baseUrl}}/api/queue/check-in"
+          }
+        },
+        {
+          "name": "Hospital Analytics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/api/analytics/hospital"
+          }
+        },
+        {
+          "name": "AI Healthcare Assistant Query",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"I have a skin-related concern. Which doctor should I consult?\"\n}"
+            },
+            "url": "{{baseUrl}}/api/chatbot/message"
+          }
+        }
+      ]
+    }
+  ]
+}

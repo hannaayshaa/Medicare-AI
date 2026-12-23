@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Book Appointment — MediCare AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <header id="public-navbar"></header>
+
+  <main class="container" style="padding:36px 24px 64px;">
+    <div class="section-header">
+      <div>
+        <h1>Smart Appointment Booking</h1>
+        <p>Find recommended doctors by preference or book directly step-by-step.</p>
+      </div>
+    </div>
+
+    <div id="booking-auth-banner"></div>
+    <div id="bk-confirmation-panel" class="mb-4" style="display:none;"></div>
+
+    <!-- Smart Appointment Recommendation Engine -->
+    <div class="card mb-4">
+      <div class="card-body">
+        <h2 style="font-size:1.2rem;margin-bottom:6px;">Smart Appointment Recommendation</h2>
+        <p class="text-sm text-muted mb-3">Tell us your preferred department, hospital, date, and time window for transparent slot recommendations.</p>
+        <div class="search-bar-grid" style="grid-template-columns:repeat(5,1fr) auto;">
+          <div class="form-group">
+            <label class="form-label">Department</label>
+            <select id="rec-department" class="form-control"><option value="">Any Department</option></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Hospital</label>
+            <select id="rec-hospital" class="form-control"><option value="">Any Hospital</option></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Preferred Date</label>
+            <input type="date" id="rec-date" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Time Preference</label>
+            <select id="rec-time" class="form-control">
+              <option value="any">Any Time</option>
+              <option value="morning">Morning (06:00 - 12:00)</option>
+              <option value="afternoon">Afternoon (12:00 - 17:00)</option>
+              <option value="evening">Evening (17:00 - 22:00)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Consultation Type</label>
+            <select id="rec-type" class="form-control">
+              <option value="in_person">In-Person</option>
+              <option value="online">Online</option>
+            </select>
+          </div>
+          <button type="button" id="rec-search-btn" class="btn btn-primary" style="height:43px;">Recommend</button>
+        </div>
+        <div id="rec-results" class="mt-4"></div>
+      </div>
+    </div>
+
+    <!-- Step-by-step Booking Wizard -->
+    <div class="card" id="bk-wizard-card">
+      <div class="card-body">
+        <h2 style="font-size:1.25rem;margin-bottom:14px;">Book Your Consultation</h2>
+        <div class="grid-3">
+          <div style="grid-column: span 2; display:grid; gap:16px;">
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">Step 1: Select Hospital</label>
+                <select id="bk-hospital" class="form-control"><option value="">Select Hospital</option></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Step 2: Select Department</label>
+                <select id="bk-department" class="form-control"><option value="">All Departments</option></select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">Step 3: Select Doctor</label>
+                <select id="bk-doctor" class="form-control"><option value="">Select Doctor</option></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Step 4: Consultation Type</label>
+                <select id="bk-type" class="form-control">
+                  <option value="in_person">In-person consultation</option>
+                  <option value="online">Online consultation</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div>
+                <label class="form-label mb-2" style="display:block;">Step 5: Select Date</label>
+                <div id="bk-calendar"></div>
+              </div>
+              <div>
+                <label class="form-label mb-2" style="display:block;">Step 6: Available Appointment Slots</label>
+                <div id="bk-slots"></div>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">Reason for Visit (Optional)</label>
+                <input type="text" id="bk-reason" class="form-control" placeholder="e.g. Routine checkup, skin rash" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Brief Notes / Symptoms (Optional)</label>
+                <input type="text" id="bk-symptoms" class="form-control" placeholder="Optional details for doctor" />
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="background:#f8fbff;align-self:start;">
+            <div class="card-body">
+              <h3 style="font-size:1.1rem;margin-bottom:12px;">Booking Summary</h3>
+              <div id="bk-summary"></div>
+              <button type="button" id="bk-confirm-btn" class="btn btn-primary btn-lg mt-4" style="width:100%;">Confirm Appointment</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer id="public-footer"></footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/appointments.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      renderPublicNavbar("book");
+      renderFooter();
+      initFloatingChatbot();
+      BookingWizard.init();
+    });
+  </script>
+</body>
+</html>

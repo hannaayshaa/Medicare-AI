@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Portal — Live Bookings, Registrations &amp; Activity | MediCare AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <header id="public-navbar"></header>
+
+  <main class="container" style="padding:36px 24px 64px;">
+    <div class="section-header">
+      <div>
+        <span class="badge badge-blue mb-1" id="ap-role-badge">Admin Only</span>
+        <h1>Admin &amp; Hospital Operations Portal</h1>
+        <p id="ap-subtitle">Complete live view of patient registrations, doctor bookings, pharmacy orders, lab bookings, hospital beds, and website activity.</p>
+      </div>
+      <div class="flex gap-2 flex-wrap">
+        <a id="ap-full-dash-link" href="/pages/platform-admin-dashboard.html" class="btn btn-outline">Open Full Analytics Dashboard</a>
+      </div>
+    </div>
+
+    <div class="kpi-grid mb-4">
+      <div class="kpi-card"><div class="kpi-label">Hospitals</div><div class="kpi-value" id="ap-kpi-hosp">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Registered Patients</div><div class="kpi-value" id="ap-kpi-pat">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Doctor Appointments</div><div class="kpi-value" id="ap-kpi-appt">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Pending Approvals</div><div class="kpi-value" id="ap-kpi-pend">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Pharmacy Orders</div><div class="kpi-value" id="ap-kpi-ph">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Lab Test Bookings</div><div class="kpi-value" id="ap-kpi-lab">0</div></div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="card mb-4">
+      <div class="card-body">
+        <div class="search-bar-grid" style="grid-template-columns:2fr 1.5fr 1.2fr auto;">
+          <div class="form-group">
+            <label class="form-label">Search Patient, Doctor, Email, or Code</label>
+            <input type="text" id="ap-search" class="form-control" placeholder="Search name, email, phone, MC-, PH-, LAB-..." />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Filter by Hospital</label>
+            <select id="ap-hosp-filter" class="form-control"><option value="">All Hospitals</option></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Appointment Status</label>
+            <select id="ap-status-filter" class="form-control">
+              <option value="">All Statuses</option>
+              <option value="pending">Pending Hospital Approval</option>
+              <option value="confirmed">Hospital Approved</option>
+              <option value="completed">Completed</option>
+              <option value="rejected">Declined by Hospital</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+          <button type="button" id="ap-refresh-btn" class="btn btn-primary" style="height:43px;">Refresh</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Doctor Appointments Across Hospitals -->
+    <div class="card mb-4">
+      <div class="card-body">
+        <h2 style="font-size:1.2rem;" class="mb-3">Doctor Appointments &amp; Hospital Approvals</h2>
+        <div id="ap-appointments-box"></div>
+      </div>
+    </div>
+
+    <!-- Pharmacy & Laboratory Test Booking -->
+    <div class="grid-2 mb-4">
+      <div class="card">
+        <div class="card-body">
+          <h2 style="font-size:1.18rem;" class="mb-3">Pharmacy — Orders &amp; Status</h2>
+          <div id="ap-pharmacy-box"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <h2 style="font-size:1.18rem;" class="mb-3">Laboratory &amp; Test Booking</h2>
+          <div id="ap-labs-box"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Website Activity Feed (Patient & Doctor Side Actions) -->
+    <div class="card mb-4">
+      <div class="card-body">
+        <h2 style="font-size:1.2rem;" class="mb-1">Live Website Activity Feed (Patient &amp; Doctor Actions)</h2>
+        <p class="text-xs text-muted mb-3">Every frontend action saved in backend: registrations, logins, bookings, approvals, teleconsultations, prescriptions, report explanations, pharmacy orders, lab bookings, and bed updates.</p>
+        <div id="ap-activity-box"></div>
+      </div>
+    </div>
+
+    <!-- Registered Patients -->
+    <div class="card mb-4">
+      <div class="card-body">
+        <h2 style="font-size:1.2rem;" class="mb-3">Who Registered (Patients Directory)</h2>
+        <div id="ap-patients-box"></div>
+      </div>
+    </div>
+
+    <!-- Hospitals & Bed Availability Overview -->
+    <div class="card">
+      <div class="card-body">
+        <h2 style="font-size:1.2rem;" class="mb-3">Hospitals &amp; Live Bed Availability</h2>
+        <div id="ap-hospitals-box"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer id="public-footer"></footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      renderPublicNavbar("admin");
+      renderFooter();
+
+      const user = AuthService.requireAuth(["platform_admin", "hospital_admin"]);
+      if (!user) return;
+
+      const isPlatform = user.role === "platform_admin";
+      document.getElementById("ap-role-badge").textContent = isPlatform ? "Platform Super Admin" : "Hospital Admin";
+      document.getElementById("ap-full-dash-link").href = isPlatform
+        ? "/pages/platform-admin-dashboard.html"
+        : "/pages/hospital-admin-dashboard.html";
+
+      let allHospitals = [];
+      let allAppointments = [];
+      let allPatients = [];
+      let allOrders = [];
+      let allLabBookings = [];
+      let allActivity = [];
+      let bedSummaries = [];
+
+      const renderAll = () => {
+        const q = (document.getElementById("ap-search").value || "").trim().toLowerCase();
+        const hid = document.getElementById("ap-hosp-filter").value;
+        const st = document.getElementById("ap-status-filter").value;
+
+        const filteredAppts = allAppointments.filter((a) => {
+          if (hid && String(a.hospital_id) !== hid) return false;
+          if (st && a.status !== st) return false;
+          if (q) {
+            const hay = `${a.appointment_code} ${a.patient_name} ${a.patient_email || ""} ${a.patient_phone || ""} ${a.doctor_name} ${a.hospital_name}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const apptBox = document.getElementById("ap-appointments-box");
+        apptBox.innerHTML = filteredAppts.length
+          ? `<div class="table-wrap"><table class="data-table">
+              <thead><tr><th>Code</th><th>Patient (Who Booked)</th><th>Hospital &amp; Dept</th><th>Doctor</th><th>Date &amp; Time</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                ${filteredAppts.map((a) => `
+                  <tr>
+                    <td class="fw-700">${escapeHtml(a.appointment_code)}</td>
+                    <td>
+                      <div class="fw-600">${escapeHtml(a.patient_name)}</div>
+                      <div class="text-xs text-muted">${escapeHtml(a.patient_email || "")} &bull; ${escapeHtml(a.patient_phone || "")}</div>
+                    </td>
+                    <td>
+                      <div class="fw-600">${escapeHtml(a.hospital_name)}</div>
+                      <div class="text-xs text-muted">${escapeHtml(a.department_name || "General")} (${escapeHtml(a.consultation_type)})</div>
+                    </td>
+                    <td>${escapeHtml(a.doctor_name)}</td>
+                    <td>${escapeHtml(a.appointment_date)}<br><span class="text-xs text-muted">${escapeHtml(a.start_time.slice(0, 5))}</span></td>
+                    <td>${statusBadge(a.status)}</td>
+                    <td>
+                      <div class="flex gap-2">
+                        ${a.status === "pending" ? `
+                          <button class="btn btn-sm btn-success ap-approve-btn" data-id="${a.id}">Approve</button>
+                          <button class="btn btn-sm btn-danger ap-reject-btn" data-id="${a.id}">Reject</button>
+                        ` : "-"}
+                      </div>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table></div>`
+          : `<div class="state-box">No appointments match the current filter.</div>`;
+
+        apptBox.querySelectorAll(".ap-approve-btn").forEach((b) => {
+          b.addEventListener("click", async () => {
+            await ApiClient.patch(`/api/appointments/${b.getAttribute("data-id")}/status`, { status: "confirmed" });
+            showToast("Appointment approved! Patient notified.", "success");
+            await loadData();
+          });
+        });
+        apptBox.querySelectorAll(".ap-reject-btn").forEach((b) => {
+          b.addEventListener("click", async () => {
+            await ApiClient.patch(`/api/appointments/${b.getAttribute("data-id")}/status`, { status: "rejected" });
+            showToast("Appointment declined and slot released.", "warning");
+            await loadData();
+          });
+        });
+
+        // Pharmacy Orders (interactive status control)
+        const filteredOrders = allOrders.filter((o) => {
+          if (hid && String(o.hospital_id) !== hid) return false;
+          if (q && !`${o.order_code} ${o.patient_name} ${o.hospital_name}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        const phBox = document.getElementById("ap-pharmacy-box");
+        phBox.innerHTML = filteredOrders.length
+          ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Order</th><th>Patient</th><th>Hospital</th><th>Total</th><th>Status</th></tr></thead><tbody>
+              ${filteredOrders.map((o) => `<tr><td class="fw-700">${escapeHtml(o.order_code)}</td><td>${escapeHtml(o.patient_name)}</td><td>${escapeHtml(o.hospital_name)}</td><td>&#8377;${o.total_amount}</td><td><select class="form-control ap-ph-st" data-id="${o.id}">${["pending","confirmed","preparing","dispatched","delivered","cancelled"].map((s) => `<option value="${s}" ${o.status===s?"selected":""}>${s}</option>`).join("")}</select></td></tr>`).join("")}
+            </tbody></table></div>`
+          : `<div class="state-box">No pharmacy orders found.</div>`;
+        phBox.querySelectorAll(".ap-ph-st").forEach((sel) => {
+          sel.addEventListener("change", async () => {
+            await ApiClient.patch(`/api/pharmacy/orders/${sel.getAttribute("data-id")}/status`, { status: sel.value });
+            showToast("Pharmacy order status updated!", "success");
+            await loadData();
+          });
+        });
+
+        // Lab Bookings (interactive status + report upload/download)
+        const filteredLabs = allLabBookings.filter((l) => {
+          if (hid && String(l.hospital_id) !== hid) return false;
+          if (q && !`${l.booking_code} ${l.patient_name} ${l.lab_test_name} ${l.hospital_name}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        const labBox = document.getElementById("ap-labs-box");
+        labBox.innerHTML = filteredLabs.length
+          ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Patient</th><th>Test &amp; Hospital</th><th>Date</th><th>Status</th><th>Report</th></tr></thead><tbody>
+              ${filteredLabs.map((l) => `<tr><td class="fw-700">${escapeHtml(l.booking_code)}</td><td>${escapeHtml(l.patient_name)}</td><td><div class="fw-600">${escapeHtml(l.lab_test_name)}</div><div class="text-xs text-muted">${escapeHtml(l.hospital_name)}</div></td><td>${escapeHtml(l.appointment_date)}</td><td><select class="form-control ap-lb-st" data-id="${l.id}">${["booked","sample_collected","processing","report_ready","cancelled"].map((s) => `<option value="${s}" ${l.status===s?"selected":""}>${s.replace("_"," ")}</option>`).join("")}</select></td><td>${l.has_report ? `<button class="btn btn-sm btn-outline ap-lb-dl" data-id="${l.id}" data-name="${escapeHtml(l.report_file_name||"report.pdf")}">Download</button>` : `<label class="btn btn-sm btn-secondary" style="cursor:pointer;">Upload<input type="file" class="ap-lb-up" data-id="${l.id}" style="display:none;" /></label>`}</td></tr>`).join("")}
+            </tbody></table></div>`
+          : `<div class="state-box">No laboratory bookings found.</div>`;
+        labBox.querySelectorAll(".ap-lb-st").forEach((sel) => {
+          sel.addEventListener("change", async () => {
+            await ApiClient.patch(`/api/labs/bookings/${sel.getAttribute("data-id")}/status`, { status: sel.value });
+            showToast("Lab booking status updated!", "success");
+            await loadData();
+          });
+        });
+        labBox.querySelectorAll(".ap-lb-dl").forEach((btn) => btn.addEventListener("click", () => ApiClient.downloadFile(`/api/labs/bookings/${btn.getAttribute("data-id")}/report/download`, btn.getAttribute("data-name"))));
+        labBox.querySelectorAll(".ap-lb-up").forEach((inp) => inp.addEventListener("change", async () => {
+          if (!inp.files.length) return;
+          const fd = new FormData(); fd.append("file", inp.files[0]);
+          await ApiClient.post(`/api/labs/bookings/${inp.getAttribute("data-id")}/report`, fd);
+          showToast("Lab report uploaded!", "success");
+          await loadData();
+        }));
+
+        // Activity Feed
+        const actBox = document.getElementById("ap-activity-box");
+        const filteredAct = allActivity.filter((l) => {
+          if (hid && l.hospital_id && String(l.hospital_id) !== hid) return false;
+          if (q && !`${l.action} ${l.actor_name || ""} ${l.hospital_name || ""} ${l.resource_type}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        actBox.innerHTML = filteredAct.length
+          ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Timestamp</th><th>User</th><th>Role</th><th>Hospital</th><th>Action &amp; Details</th></tr></thead><tbody>
+              ${filteredAct.slice(0, 40).map((l) => `
+                <tr>
+                  <td class="text-xs text-muted">${new Date(l.created_at).toLocaleString()}</td>
+                  <td class="fw-600">${escapeHtml(l.actor_name || "System")}<br><span class="text-xs text-muted">${escapeHtml(l.actor_email || "")}</span></td>
+                  <td><span class="badge badge-blue">${escapeHtml((l.actor_role || "system").replace("_", " "))}</span></td>
+                  <td class="text-xs">${escapeHtml(l.hospital_name || "Hospital")}</td>
+                  <td class="text-xs"><strong>${escapeHtml(l.action.replace(/_/g, " "))}</strong> &bull; ${escapeHtml(l.resource_type)} #${escapeHtml(l.resource_id || "-")} ${l.details ? escapeHtml(JSON.stringify(l.details)) : ""}</td>
+                </tr>
+              `).join("")}
+            </tbody></table></div>`
+          : `<div class="state-box">No activity events recorded yet.</div>`;
+
+        // Patients
+        const filteredPats = allPatients.filter((p) => {
+          if (!q) return true;
+          return `${p.full_name} ${p.email} ${p.phone || ""} ${p.address || ""}`.toLowerCase().includes(q);
+        });
+        const patBox = document.getElementById("ap-patients-box");
+        patBox.innerHTML = filteredPats.length
+          ? `<div class="table-wrap"><table class="data-table">
+              <thead><tr><th>Full Name</th><th>Email</th><th>Phone</th><th>Gender</th><th>Address</th><th>Registered Date</th></tr></thead>
+              <tbody>
+                ${filteredPats.map((p) => `
+                  <tr>
+                    <td class="fw-600">${escapeHtml(p.full_name)}</td>
+                    <td>${escapeHtml(p.email)}</td>
+                    <td>${escapeHtml(p.phone || "-")}</td>
+                    <td>${escapeHtml(p.gender || "-")}</td>
+                    <td>${escapeHtml(p.address || "-")}</td>
+                    <td>${new Date(p.created_at).toLocaleString()}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table></div>`
+          : `<div class="state-box">No registered patients found.</div>`;
+
+        // Hospitals & Beds
+        const hospBox = document.getElementById("ap-hospitals-box");
+        hospBox.innerHTML = allHospitals.length
+          ? `<div class="table-wrap"><table class="data-table">
+              <thead><tr><th>Hospital Name</th><th>City</th><th>Doctors</th><th>Appointments</th><th>General Beds</th><th>ICU Beds</th><th>Status</th></tr></thead>
+              <tbody>
+                ${allHospitals.map((h) => {
+                  const count = allAppointments.filter((a) => a.hospital_id === h.id).length;
+                  const b = bedSummaries.find((x) => x.hospital_id === h.id) || { general_available: 0, icu_available: 0 };
+                  return `
+                    <tr>
+                      <td class="fw-700">${escapeHtml(h.name)}</td>
+                      <td>${escapeHtml(h.city)}</td>
+                      <td>${h.doctor_count}</td>
+                      <td class="fw-700">${count}</td>
+                      <td><span class="badge badge-green">${b.general_available} Free</span></td>
+                      <td><span class="badge badge-blue">${b.icu_available} Free</span></td>
+                      <td>${statusBadge(h.status)}</td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table></div>`
+          : `<div class="state-box">No hospitals found.</div>`;
+      };
+
+      const loadData = async () => {
+        renderLoading(document.getElementById("ap-appointments-box"), "Loading admin records...");
+        try {
+          if (isPlatform) {
+            const [hosps, appts, pats, orders, labs, logs, beds] = await Promise.all([
+              ApiClient.get("/api/admin/hospitals"),
+              ApiClient.get("/api/admin/appointments"),
+              ApiClient.get("/api/admin/patients"),
+              ApiClient.get("/api/pharmacy/orders"),
+              ApiClient.get("/api/labs/bookings"),
+              ApiClient.get("/api/admin/audit-logs"),
+              ApiClient.get("/api/beds"),
+            ]);
+            allHospitals = hosps;
+            allAppointments = appts;
+            allPatients = pats;
+            allOrders = orders;
+            allLabBookings = labs;
+            allActivity = logs;
+            bedSummaries = beds.hospital_summaries || [];
+          } else {
+            const [myHosp, appts, pats, orders, labs, logs, beds] = await Promise.all([
+              ApiClient.get("/api/hospitals/my-hospital"),
+              ApiClient.get("/api/appointments"),
+              ApiClient.get("/api/patients/hospital/list"),
+              ApiClient.get("/api/pharmacy/orders"),
+              ApiClient.get("/api/labs/bookings"),
+              ApiClient.get("/api/hospitals/my-hospital/activity"),
+              ApiClient.get("/api/beds"),
+            ]);
+            allHospitals = [myHosp];
+            allAppointments = appts;
+            allPatients = pats;
+            allOrders = orders;
+            allLabBookings = labs;
+            allActivity = logs.map((l) => ({ ...l, hospital_name: myHosp.name }));
+            bedSummaries = beds.hospital_summaries || [];
+            document.getElementById("ap-subtitle").textContent =
+              `Managing registrations, appointments, pharmacy, labs & activity for ${myHosp.name} (${myHosp.city}).`;
+          }
+
+          document.getElementById("ap-kpi-hosp").textContent = allHospitals.length;
+          document.getElementById("ap-kpi-pat").textContent = allPatients.length;
+          document.getElementById("ap-kpi-appt").textContent = allAppointments.length;
+          document.getElementById("ap-kpi-pend").textContent = allAppointments.filter((a) => a.status === "pending").length;
+          document.getElementById("ap-kpi-ph").textContent = allOrders.length;
+          document.getElementById("ap-kpi-lab").textContent = allLabBookings.length;
+
+          const hospSel = document.getElementById("ap-hosp-filter");
+          const currentVal = hospSel.value;
+          hospSel.innerHTML = `<option value="">All Hospitals</option>` + allHospitals.map((h) => `<option value="${h.id}">${escapeHtml(h.name)} (${escapeHtml(h.city)})</option>`).join("");
+          hospSel.value = currentVal;
+
+          renderAll();
+        } catch (err) {
+          renderError(document.getElementById("ap-appointments-box"), err.message);
+        }
+      };
+
+      document.getElementById("ap-search").addEventListener("input", renderAll);
+      document.getElementById("ap-hosp-filter").addEventListener("change", renderAll);
+      document.getElementById("ap-status-filter").addEventListener("change", renderAll);
+      document.getElementById("ap-refresh-btn").addEventListener("click", loadData);
+
+      await loadData();
+    });
+  </script>
+</body>
+</html>

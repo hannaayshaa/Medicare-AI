@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Discover Doctors — MediCare AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <header id="public-navbar"></header>
+
+  <main class="container" style="padding:36px 24px 64px;">
+    <div class="section-header">
+      <div>
+        <h1>Approved Medical Specialists</h1>
+        <p>Find verified doctors by hospital, department, specialization, or availability.</p>
+      </div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-body">
+        <div class="search-bar-grid">
+          <div class="form-group">
+            <label class="form-label">Search Doctor / Specialty</label>
+            <input type="text" id="doc-filter-search" class="form-control" placeholder="Name or specialization..." />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Hospital</label>
+            <select id="doc-filter-hospital" class="form-control"><option value="">All Hospitals</option></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Department</label>
+            <select id="doc-filter-department" class="form-control"><option value="">All Departments</option></select>
+          </div>
+          <label class="flex gap-2 text-sm fw-600" style="align-items:center;padding-bottom:10px;">
+            <input type="checkbox" id="doc-filter-available" /> Has Open Slots
+          </label>
+          <button type="button" id="apply-doc-filters" class="btn btn-primary" style="height:43px;">Search Doctors</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="doctors-list"></div>
+  </main>
+
+  <footer id="public-footer"></footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/doctors.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      renderPublicNavbar("doctors");
+      renderFooter();
+      initFloatingChatbot();
+      await loadDoctorFilters();
+      const qs = new URLSearchParams(window.location.search);
+      if (qs.get("search")) document.getElementById("doc-filter-search").value = qs.get("search");
+      if (qs.get("hospital_id")) document.getElementById("doc-filter-hospital").value = qs.get("hospital_id");
+      if (qs.get("department")) document.getElementById("doc-filter-department").value = qs.get("department");
+      await fetchAndRenderDoctors();
+      document.getElementById("apply-doc-filters").addEventListener("click", fetchAndRenderDoctors);
+    });
+  </script>
+</body>
+</html>

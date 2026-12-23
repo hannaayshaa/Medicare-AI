@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital Prescriptions — MediCare AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <header id="public-navbar"></header>
+  <main class="container" style="padding:36px 24px 64px;">
+    <div class="section-header">
+      <div><h1>Digital Prescriptions</h1><p>View and download your prescriptions as PDF documents.</p></div>
+    </div>
+    <div id="rx-list"></div>
+  </main>
+  <footer id="public-footer"></footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      renderPublicNavbar("prescriptions");
+      renderFooter();
+      const user = AuthService.requireAuth(["patient", "doctor"]);
+      if (!user) return;
+      const box = document.getElementById("rx-list");
+      renderLoading(box, "Loading prescriptions...");
+      try {
+        const list = await ApiClient.get("/api/prescriptions");
+        if (!list.length) return renderEmpty(box, "No prescriptions found");
+        box.innerHTML = list.map((rx) => `
+          <div class="card mb-3"><div class="card-body">
+            <div class="flex-between mb-2">
+              <div><strong style="color:var(--primary);">${escapeHtml(rx.prescription_code)}</strong> &bull; ${escapeHtml(rx.doctor_name)} (${escapeHtml(rx.hospital_name)})</div>
+              <button class="btn btn-primary btn-sm rx-dl" data-id="${rx.id}" data-code="${escapeHtml(rx.prescription_code)}">Download PDF</button>
+            </div>
+            <div class="text-sm text-muted">${rx.items.map((i) => `${escapeHtml(i.medicine_name)} (${escapeHtml(i.dosage)}, ${escapeHtml(i.frequency)}, ${escapeHtml(i.duration)})`).join(" | ")}</div>
+          </div></div>
+        `).join("");
+        box.querySelectorAll(".rx-dl").forEach((b) => b.addEventListener("click", () => ApiClient.downloadFile(`/api/prescriptions/${b.getAttribute("data-id")}/pdf`, `${b.getAttribute("data-code")}.pdf`)));
+      } catch (err) { renderError(box, err.message); }
+    });
+  </script>
+</body>
+</html>

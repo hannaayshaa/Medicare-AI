@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Appointments — MediCare AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <header id="public-navbar"></header>
+  <main class="container" style="padding:36px 24px 64px;">
+    <div class="section-header">
+      <div><h1>Manage Appointments</h1><p>View, reschedule, cancel, or check in for your consultations.</p></div>
+      <a href="/pages/book-appointment.html" class="btn btn-primary">+ Book Appointment</a>
+    </div>
+    <div class="card"><div class="card-body"><div id="standalone-appts"></div></div></div>
+  </main>
+  <footer id="public-footer"></footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/appointments.js"></script>
+  <script src="/js/queue.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      renderPublicNavbar("appointments");
+      renderFooter();
+      const user = AuthService.requireAuth();
+      if (!user) return;
+      const box = document.getElementById("standalone-appts");
+      const reload = async () => {
+        renderLoading(box, "Loading appointments...");
+        try {
+          const appts = await ApiClient.get("/api/appointments");
+          if (!appts.length) return renderEmpty(box, "No appointments found", "Book an appointment to get started.");
+          box.innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Hospital</th><th>Doctor</th><th>Date &amp; Time</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+            ${appts.map((a) => `
+              <tr>
+                <td class="fw-600">${escapeHtml(a.appointment_code)}</td>
+                <td>${escapeHtml(a.hospital_name)}</td>
+                <td>${escapeHtml(a.doctor_name)}</td>
+                <td>${escapeHtml(a.appointment_date)} ${escapeHtml(a.start_time.slice(0,5))}</td>
+                <td>${statusBadge(a.status)}</td>
+                <td><div class="flex gap-2">
+                  ${user.role === "patient" && a.status === "confirmed" && !a.queue_token_number ? `<button class="btn btn-sm btn-success sa-checkin" data-id="${a.id}">Check In</button>` : ""}
+                  ${["pending","confirmed"].includes(a.status) ? `<button class="btn btn-sm btn-outline sa-resched" data-id="${a.id}">Reschedule</button><button class="btn btn-sm btn-danger sa-cancel" data-id="${a.id}">Cancel</button>` : ""}
+                </div></td>
+              </tr>
+            `).join("")}
+          </tbody></table></div>`;
+          box.querySelectorAll(".sa-cancel").forEach((b) => b.addEventListener("click", () => cancelAppointmentWithConfirm(Number(b.getAttribute("data-id")), reload)));
+          box.querySelectorAll(".sa-resched").forEach((b) => b.addEventListener("click", () => {
+            const ap = appts.find((x) => x.id === Number(b.getAttribute("data-id")));
+            if (ap) openRescheduleModal(ap, reload);
+          }));
+          box.querySelectorAll(".sa-checkin").forEach((b) => b.addEventListener("click", () => QueueModule.checkIn(Number(b.getAttribute("data-id")), reload)));
+        } catch (err) { renderError(box, err.message); }
+      };
+      reload();
+    });
+  </script>
+</body>
+</html>

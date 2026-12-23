@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Medical Report Explainer — MediCare AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <header id="public-navbar"></header>
+
+  <main class="container" style="padding:36px 24px 64px;max-width:980px;">
+    <div class="section-header">
+      <div>
+        <span class="badge badge-blue mb-1">AI Powered</span>
+        <h1>AI Medical Report Explainer</h1>
+        <p>Translate laboratory and diagnostic report terms into plain English to prepare for your consultation.</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-body">
+          <h2 style="font-size:1.18rem;" class="mb-3">Enter or Select Report</h2>
+          <div id="re-doc-picker-wrap" class="form-group mb-3" style="display:none;">
+            <label class="form-label">Or Choose Your Uploaded Medical Document</label>
+            <select id="re-doc-select" class="form-control"><option value="">-- Paste text manually below --</option></select>
+          </div>
+          <form id="re-form" style="display:grid;gap:12px;">
+            <div class="form-group">
+              <label class="form-label">Paste Lab / Medical Report Text</label>
+              <textarea id="re-text" rows="8" class="form-control" placeholder="Example:&#10;Hemoglobin: 11.2 g/dL (Low)&#10;WBC: 7,400 /uL (Normal)&#10;HbA1c: 6.1% (Borderline)&#10;LDL Cholesterol: 145 mg/dL (Elevated)&#10;TSH: 2.8 mIU/L"></textarea>
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              <button type="submit" id="re-submit-btn" class="btn btn-primary">Explain Report</button>
+              <button type="button" id="re-sample-btn" class="btn btn-outline">Load Sample Lab Report</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <h2 style="font-size:1.18rem;" class="mb-3">Plain-Language Explanation</h2>
+          <div id="re-output">
+            <div class="state-box">Paste a medical report or click <strong>Load Sample Lab Report</strong> to see how MediCare AI explains common clinical markers.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer id="public-footer"></footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      renderPublicNavbar("report-explainer");
+      renderFooter();
+      initFloatingChatbot();
+
+      const user = ApiClient.getUser();
+      const docSelect = document.getElementById("re-doc-select");
+      if (user && user.role === "patient") {
+        try {
+          const docs = await ApiClient.get("/api/medical-records/documents");
+          if (docs.length) {
+            document.getElementById("re-doc-picker-wrap").style.display = "flex";
+            docs.forEach((d) => {
+              const opt = document.createElement("option");
+              opt.value = d.id;
+              opt.textContent = `${d.title} (${d.file_name})`;
+              docSelect.appendChild(opt);
+            });
+          }
+        } catch {}
+      }
+
+      document.getElementById("re-sample-btn").addEventListener("click", () => {
+        docSelect.value = "";
+        document.getElementById("re-text").value =
+          "Complete Blood Count & Metabolic Panel:\nHemoglobin (Hb): 11.4 g/dL (Mildly Low)\nWBC: 7,200 /mcL (Normal)\nPlatelets: 245,000 /mcL\nHbA1c: 6.1% (Borderline)\nLDL Cholesterol: 142 mg/dL (High)\nTSH: 2.6 mIU/L (Normal)\nVitamin D (25-OH): 18 ng/mL (Low)";
+      });
+
+      document.getElementById("re-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const out = document.getElementById("re-output");
+        renderLoading(out, "Analyzing clinical terminology...");
+        try {
+          const docId = docSelect.value ? Number(docSelect.value) : null;
+          const res = await ApiClient.post("/api/report-explainer/explain", {
+            report_text: docId ? null : document.getElementById("re-text").value,
+            document_id: docId,
+          });
+          out.innerHTML = `
+            ${res.is_urgent_notice ? `<div class="card mb-3" style="border-color:#fca5a5;background:#fef2f2;"><div class="card-body text-sm" style="color:#991b1b;"><strong>Urgent Alert Detected</strong></div></div>` : ""}
+            <p class="text-sm mb-3" style="white-space:pre-wrap;">${escapeHtml(res.summary)}</p>
+            ${res.key_terms.length ? `
+              <h3 style="font-size:1rem;" class="mb-2">Key Markers Explained</h3>
+              <div style="display:grid;gap:8px;" class="mb-3">
+                ${res.key_terms.map((k) => `<div style="padding:10px;background:#f8fbff;border:1px solid var(--border);border-radius:8px;"><strong class="text-sm">${escapeHtml(k.term)}</strong><div class="text-xs text-muted mt-1">${escapeHtml(k.meaning)}</div></div>`).join("")}
+              </div>
+            ` : ""}
+            <h3 style="font-size:1rem;" class="mb-2">Suggested Questions for Your Doctor</h3>
+            <ul style="padding-left:18px;display:grid;gap:4px;" class="text-sm mb-3">
+              ${res.questions_for_doctor.map((q) => `<li>${escapeHtml(q)}</li>`).join("")}
+            </ul>
+            <div class="text-xs text-muted" style="border-top:1px solid var(--border);padding-top:10px;">${escapeHtml(res.disclaimer)}</div>
+          `;
+        } catch (err) {
+          renderError(out, err.message);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

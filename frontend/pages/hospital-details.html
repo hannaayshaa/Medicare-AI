@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hospital Details — MediCare AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <header id="public-navbar"></header>
+
+  <main class="container" style="padding:36px 24px 64px;">
+    <div class="mb-3"><a href="/pages/hospitals.html" class="text-sm fw-600" style="color:var(--primary);">&larr; Back to Hospitals</a></div>
+    <div id="hospital-details-root"></div>
+  </main>
+
+  <footer id="public-footer"></footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/doctors.js"></script>
+  <script src="/js/hospitals.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      renderPublicNavbar("hospitals");
+      renderFooter();
+      initFloatingChatbot();
+      loadHospitalDetailsPage();
+    });
+  </script>
+</body>
+</html>

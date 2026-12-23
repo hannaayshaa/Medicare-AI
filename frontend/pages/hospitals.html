@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Discover Hospitals — MediCare AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <header id="public-navbar"></header>
+
+  <main class="container" style="padding:36px 24px 64px;">
+    <div class="section-header">
+      <div>
+        <h1>Partner Hospitals Directory</h1>
+        <p>Search and filter verified multi-specialty hospitals across cities.</p>
+      </div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-body">
+        <div class="search-bar-grid">
+          <div class="form-group">
+            <label class="form-label">Hospital Name</label>
+            <input type="text" id="filter-search" class="form-control" placeholder="Search hospital..." />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Location</label>
+            <select id="filter-location" class="form-control"><option value="">All Locations</option></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Department</label>
+            <select id="filter-department" class="form-control"><option value="">All Departments</option></select>
+          </div>
+          <label class="flex gap-2 text-sm fw-600" style="align-items:center;padding-bottom:10px;">
+            <input type="checkbox" id="filter-available" /> Open Slots Only
+          </label>
+          <button type="button" id="apply-hosp-filters" class="btn btn-primary" style="height:43px;">Apply Filters</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="hospitals-list"></div>
+  </main>
+
+  <footer id="public-footer"></footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/hospitals.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      renderPublicNavbar("hospitals");
+      renderFooter();
+      initFloatingChatbot();
+      await loadHospitalFilters();
+      const qs = new URLSearchParams(window.location.search);
+      if (qs.get("search")) document.getElementById("filter-search").value = qs.get("search");
+      if (qs.get("city")) document.getElementById("filter-location").value = qs.get("city");
+      if (qs.get("department")) document.getElementById("filter-department").value = qs.get("department");
+      await fetchAndRenderHospitals();
+      document.getElementById("apply-hosp-filters").addEventListener("click", fetchAndRenderHospitals);
+    });
+  </script>
+</body>
+</html>

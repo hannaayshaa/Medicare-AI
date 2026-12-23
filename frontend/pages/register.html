@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register — MediCare AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <header id="public-navbar"></header>
+
+  <main class="container" style="padding:44px 24px;max-width:680px;">
+    <div class="card">
+      <div class="card-body" style="padding:32px;">
+        <h1 style="font-size:1.75rem;margin-bottom:6px;">Create Your MediCare AI Account</h1>
+        <p class="text-sm text-muted mb-3">Choose Patient or Doctor registration below.</p>
+
+        <div class="flex gap-2 mb-4">
+          <button type="button" id="tab-pat-btn" class="btn btn-primary">Patient Registration</button>
+          <button type="button" id="tab-doc-btn" class="btn btn-outline">Doctor Registration</button>
+        </div>
+
+        <form id="patient-reg-form" style="display:grid;gap:14px;">
+          <div class="grid-2">
+            <div class="form-group"><label class="form-label">Full Name</label><input type="text" name="full_name" class="form-control" required /></div>
+            <div class="form-group"><label class="form-label">Email Address</label><input type="email" name="email" class="form-control" required /></div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><label class="form-label">Phone Number</label><input type="text" name="phone" class="form-control" required /></div>
+            <div class="form-group"><label class="form-label">Date of Birth</label><input type="date" name="date_of_birth" class="form-control" required /></div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Gender (Optional)</label>
+              <select name="gender" class="form-control">
+                <option value="">Prefer not to say</option>
+                <option value="Female">Female</option>
+                <option value="Male">Male</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="form-group"><label class="form-label">Password (min 8 chars)</label><input type="password" name="password" class="form-control" minlength="8" required /></div>
+          </div>
+          <div class="form-group"><label class="form-label">Address</label><input type="text" name="address" class="form-control" required /></div>
+          <label class="text-xs text-muted flex gap-2" style="align-items:center;">
+            <input type="checkbox" name="consent_accepted" checked required />
+            I consent to MediCare AI securely storing my profile and medical appointment records for healthcare coordination.
+          </label>
+          <button type="submit" class="btn btn-primary btn-lg">Register as Patient</button>
+        </form>
+
+        <form id="doctor-reg-form" style="display:none;gap:14px;">
+          <div class="grid-2">
+            <div class="form-group"><label class="form-label">Doctor Full Name</label><input type="text" name="full_name" class="form-control" placeholder="Dr. Full Name" required /></div>
+            <div class="form-group"><label class="form-label">Email Address</label><input type="email" name="email" class="form-control" required /></div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><label class="form-label">Phone Number</label><input type="text" name="phone" class="form-control" required /></div>
+            <div class="form-group"><label class="form-label">Medical Specialization</label><input type="text" name="specialization" class="form-control" placeholder="e.g. Cardiology" required /></div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><label class="form-label">Qualifications</label><input type="text" name="qualifications" class="form-control" placeholder="MBBS, MD" required /></div>
+            <div class="form-group"><label class="form-label">Years of Experience</label><input type="number" name="experience_years" class="form-control" min="0" value="3" required /></div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><label class="form-label">Hospital Association</label><select name="hospital_id" id="reg-doc-hospital" class="form-control" required></select></div>
+            <div class="form-group"><label class="form-label">Department</label><select name="department_id" id="reg-doc-dept" class="form-control"></select></div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><label class="form-label">Consultation Fee (INR)</label><input type="number" name="consultation_fee" class="form-control" value="600" min="0" required /></div>
+            <div class="form-group"><label class="form-label">Profile Image URL (Optional)</label><input type="text" name="profile_image_url" class="form-control" placeholder="/assets/images/doctor-avatar-1.svg" /></div>
+          </div>
+          <div class="form-group"><label class="form-label">Availability Summary</label><input type="text" name="availability_summary" class="form-control" placeholder="Mon-Fri 09:00 - 13:00" /></div>
+          <div class="form-group"><label class="form-label">Password (min 8 chars)</label><input type="password" name="password" class="form-control" minlength="8" required /></div>
+          <p class="text-xs text-muted">Note: Doctor accounts require verification and approval by the Hospital Administrator before becoming publicly bookable.</p>
+          <button type="submit" class="btn btn-primary btn-lg">Register as Doctor</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <footer id="public-footer"></footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      renderPublicNavbar("register");
+      renderFooter();
+
+      const patForm = document.getElementById("patient-reg-form");
+      const docForm = document.getElementById("doctor-reg-form");
+      const tabPat = document.getElementById("tab-pat-btn");
+      const tabDoc = document.getElementById("tab-doc-btn");
+
+      const switchTab = (mode) => {
+        const isDoc = mode === "doctor";
+        patForm.style.display = isDoc ? "none" : "grid";
+        docForm.style.display = isDoc ? "grid" : "none";
+        tabPat.className = `btn ${isDoc ? "btn-outline" : "btn-primary"}`;
+        tabDoc.className = `btn ${isDoc ? "btn-primary" : "btn-outline"}`;
+      };
+      tabPat.addEventListener("click", () => switchTab("patient"));
+      tabDoc.addEventListener("click", () => switchTab("doctor"));
+      if (new URLSearchParams(window.location.search).get("tab") === "doctor") switchTab("doctor");
+
+      // Load hospitals & departments for doctor registration
+      const hSel = document.getElementById("reg-doc-hospital");
+      const dSel = document.getElementById("reg-doc-dept");
+      try {
+        const hospitals = await ApiClient.get("/api/hospitals");
+        hSel.innerHTML = hospitals.map((h) => `<option value="${h.id}">${escapeHtml(h.name)} (${escapeHtml(h.city)})</option>`).join("");
+        const loadDepts = async () => {
+          if (!hSel.value) return;
+          const depts = await ApiClient.get(`/api/departments?hospital_id=${hSel.value}`);
+          dSel.innerHTML = depts.map((d) => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join("");
+        };
+        hSel.addEventListener("change", loadDepts);
+        await loadDepts();
+      } catch (err) {
+        console.warn(err);
+      }
+
+      patForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const f = e.target;
+        try {
+          const auth = await ApiClient.post("/api/auth/register/patient", {
+            full_name: f.full_name.value.trim(),
+            email: f.email.value.trim(),
+            phone: f.phone.value.trim(),
+            date_of_birth: f.date_of_birth.value || null,
+            gender: f.gender.value || null,
+            address: f.address.value.trim(),
+            password: f.password.value,
+            consent_accepted: f.consent_accepted.checked,
+          });
+          ApiClient.setSession(auth);
+          showToast("Registration successful! Welcome to MediCare AI.", "success");
+          window.location.href = AuthService.getDashboardUrl("patient");
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+
+      docForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const f = e.target;
+        try {
+          const auth = await ApiClient.post("/api/auth/register/doctor", {
+            full_name: f.full_name.value.trim(),
+            email: f.email.value.trim(),
+            phone: f.phone.value.trim(),
+            specialization: f.specialization.value.trim(),
+            qualifications: f.qualifications.value.trim(),
+            experience_years: Number(f.experience_years.value),
+            hospital_id: Number(f.hospital_id.value),
+            department_id: f.department_id.value ? Number(f.department_id.value) : null,
+            consultation_fee: Number(f.consultation_fee.value),
+            profile_image_url: f.profile_image_url.value.trim() || "/assets/images/doctor-avatar-1.svg",
+            availability_summary: f.availability_summary.value.trim(),
+            password: f.password.value,
+          });
+          ApiClient.setSession(auth);
+          showToast("Doctor account created! Pending Hospital Admin approval.", "success");
+          window.location.href = AuthService.getDashboardUrl("doctor");
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+    });
+  </script>
+</body>
+</html>

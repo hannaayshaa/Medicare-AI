@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Doctor Dashboard — MediCare AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <div class="dashboard-shell">
+    <aside class="sidebar" id="dash-sidebar">
+      <a href="/index.html" class="sidebar-brand">
+        <img src="/assets/images/medicare-logo.svg" alt="MediCare AI" />
+        <span>MediCare AI</span>
+      </a>
+      <div class="sidebar-role-tag">Doctor Workspace</div>
+      <nav class="sidebar-nav">
+        <button class="sidebar-item active" data-panel="overview">Dashboard</button>
+        <button class="sidebar-item" data-panel="appointments">My Appointments</button>
+        <button class="sidebar-item" data-panel="calendar">Appointment Calendar</button>
+        <button class="sidebar-item" data-panel="patients">Patient List</button>
+        <button class="sidebar-item" data-panel="consultations">Consultation Records</button>
+        <button class="sidebar-item" data-panel="prescriptions">Prescriptions</button>
+        <button class="sidebar-item" data-panel="availability">Availability Management</button>
+        <button class="sidebar-item" data-panel="queue">Queue Management</button>
+        <a class="sidebar-item" href="/pages/teleconsultation.html">Video / Audio Consult</a>
+        <button class="sidebar-item" data-panel="notifications">Notifications</button>
+        <button class="sidebar-item" data-panel="profile">My Profile</button>
+        <button class="sidebar-item" id="sidebar-logout-btn" style="margin-top:auto;color:#fca5a5;">Logout</button>
+      </nav>
+    </aside>
+
+    <div class="dashboard-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle-btn" id="sidebar-toggle-btn">&#9776;</button>
+          <div>
+            <div class="fw-700">Doctor Dashboard</div>
+            <div class="text-xs text-muted">Signed in as <span id="topbar-user-name">Doctor</span></div>
+          </div>
+        </div>
+      </header>
+
+      <main class="dashboard-content">
+        <div id="doc-approval-banner"></div>
+
+        <section class="dash-panel active" id="panel-overview">
+          <div class="kpi-grid">
+            <div class="kpi-card"><div class="kpi-label">Today's Appointments</div><div class="kpi-value" id="doc-kpi-today">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Upcoming Appointments</div><div class="kpi-value" id="doc-kpi-upcoming">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Completed Consultations</div><div class="kpi-value" id="doc-kpi-completed">0</div></div>
+            <div class="kpi-card"><div class="kpi-label">Cancelled Appointments</div><div class="kpi-value" id="doc-kpi-cancelled">0</div></div>
+          </div>
+          <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Today's Schedule</h2><div id="doc-today-list"></div></div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-appointments">
+          <div class="card"><div class="card-body"><h2 style="font-size:1.2rem;" class="mb-3">My Appointments</h2><div id="doc-appts-table"></div></div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-calendar">
+          <div class="grid-2">
+            <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Appointment Calendar</h2><div id="doc-calendar-widget"></div></div></div>
+            <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Selected Day Visits</h2><div id="doc-cal-day-list"></div></div></div>
+          </div>
+        </section>
+
+        <section class="dash-panel" id="panel-patients">
+          <div class="card"><div class="card-body"><h2 style="font-size:1.2rem;" class="mb-3">Authorized Patient List</h2><div id="doc-patients-table"></div></div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-consultations">
+          <div class="grid-2">
+            <div class="card"><div class="card-body">
+              <h2 style="font-size:1.15rem;" class="mb-3">Add Consultation Notes</h2>
+              <form id="doc-consult-form" style="display:grid;gap:12px;">
+                <div class="form-group"><label class="form-label">Appointment ID (Numeric ID)</label><input type="number" id="consult-appt-id" name="appointment_id" class="form-control" required /></div>
+                <div class="form-group"><label class="form-label">Chief Complaint</label><input type="text" name="chief_complaint" class="form-control" /></div>
+                <div class="form-group"><label class="form-label">Clinical Notes</label><textarea name="clinical_notes" rows="3" class="form-control" required></textarea></div>
+                <div class="form-group"><label class="form-label">Consultation Summary</label><input type="text" name="diagnosis_summary" class="form-control" /></div>
+                <div class="form-group"><label class="form-label">Follow-up Instructions</label><input type="text" name="follow_up_instructions" class="form-control" /></div>
+                <label class="flex gap-2 text-sm"><input type="checkbox" name="mark_completed" checked /> Mark Appointment Completed</label>
+                <button type="submit" class="btn btn-primary">Save Consultation Record</button>
+              </form>
+            </div></div>
+            <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Recent Consultation Records</h2><div id="doc-consultations-list"></div></div></div>
+          </div>
+        </section>
+
+        <section class="dash-panel" id="panel-prescriptions">
+          <div class="grid-2">
+            <div class="card"><div class="card-body">
+              <h2 style="font-size:1.15rem;" class="mb-3">Generate Digital Prescription</h2>
+              <form id="doc-rx-form" style="display:grid;gap:12px;">
+                <div class="form-group"><label class="form-label">Appointment ID</label><input type="number" id="rx-appt-id" name="appointment_id" class="form-control" required /></div>
+                <div class="grid-2">
+                  <div class="form-group"><label class="form-label">Medicine Name</label><input type="text" name="medicine_name" class="form-control" required /></div>
+                  <div class="form-group"><label class="form-label">Dosage</label><input type="text" name="dosage" class="form-control" placeholder="500 mg" required /></div>
+                </div>
+                <div class="grid-2">
+                  <div class="form-group"><label class="form-label">Frequency</label><input type="text" name="frequency" class="form-control" placeholder="Twice daily" required /></div>
+                  <div class="form-group"><label class="form-label">Duration</label><input type="text" name="duration" class="form-control" placeholder="5 days" required /></div>
+                </div>
+                <div class="form-group"><label class="form-label">Instructions</label><input type="text" name="instructions" class="form-control" placeholder="After meals" /></div>
+                <div class="form-group"><label class="form-label">Doctor's Notes</label><textarea name="doctor_notes" rows="2" class="form-control"></textarea></div>
+                <button type="submit" class="btn btn-primary">Issue Prescription &amp; Notify Patient</button>
+              </form>
+            </div></div>
+            <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Issued Prescriptions</h2><div id="doc-prescriptions-list"></div></div></div>
+          </div>
+        </section>
+
+        <section class="dash-panel" id="panel-availability">
+          <div class="grid-2 mb-4">
+            <div class="card"><div class="card-body">
+              <h2 style="font-size:1.15rem;" class="mb-3">Add Weekly Schedule &amp; Generate Slots</h2>
+              <form id="doc-avail-form" style="display:grid;gap:12px;">
+                <div class="form-group"><label class="form-label">Hospital</label><select id="avail-hospital-id" name="hospital_id" class="form-control" required></select></div>
+                <div class="grid-2">
+                  <div class="form-group"><label class="form-label">Day of Week</label>
+                    <select name="day_of_week" class="form-control">
+                      <option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option>
+                      <option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option><option value="6">Sunday</option>
+                    </select>
+                  </div>
+                  <div class="form-group"><label class="form-label">Slot Duration (mins)</label><input type="number" name="slot_duration_minutes" class="form-control" value="30" min="10" max="120" /></div>
+                </div>
+                <div class="grid-2">
+                  <div class="form-group"><label class="form-label">Start Time</label><input type="time" name="start_time" class="form-control" value="09:00" required /></div>
+                  <div class="form-group"><label class="form-label">End Time</label><input type="time" name="end_time" class="form-control" value="12:00" required /></div>
+                </div>
+                <div class="form-group"><label class="form-label">Consultation Type</label><select name="consultation_type" class="form-control"><option value="both">Both</option><option value="in_person">In-Person</option><option value="online">Online</option></select></div>
+                <button type="submit" class="btn btn-primary">Save Schedule &amp; Create Slots</button>
+              </form>
+            </div></div>
+
+            <div class="card"><div class="card-body">
+              <h2 style="font-size:1.15rem;" class="mb-3">Block Unavailable Date</h2>
+              <form id="doc-block-form" style="display:grid;gap:12px;">
+                <div class="form-group"><label class="form-label">Hospital</label><select id="block-hospital-id" name="hospital_id" class="form-control" required></select></div>
+                <div class="form-group"><label class="form-label">Date to Block</label><input type="date" name="block_date" class="form-control" required /></div>
+                <div class="form-group"><label class="form-label">Reason</label><input type="text" name="reason" class="form-control" placeholder="Conference / Leave" /></div>
+                <button type="submit" class="btn btn-danger">Block Date</button>
+              </form>
+            </div></div>
+          </div>
+          <div class="card"><div class="card-body"><h2 style="font-size:1.15rem;" class="mb-3">Configured Schedules</h2><div id="doc-avail-list"></div></div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-queue">
+          <div class="card"><div class="card-body">
+            <div class="flex-between mb-3 flex-wrap">
+              <h2 style="font-size:1.2rem;">Live Queue Management</h2>
+              <div class="flex gap-2">
+                <select id="doc-queue-hosp" class="form-control" style="max-width:240px;"></select>
+                <button id="doc-call-next-btn" class="btn btn-primary">Call Next Patient</button>
+              </div>
+            </div>
+            <div id="doc-queue-board"></div>
+          </div></div>
+        </section>
+
+        <section class="dash-panel" id="panel-notifications">
+          <h2 style="font-size:1.2rem;" class="mb-3">Notifications</h2>
+          <div id="doc-notifications-box"></div>
+        </section>
+
+        <section class="dash-panel" id="panel-profile">
+          <div class="card" style="max-width:700px;"><div class="card-body">
+            <h2 style="font-size:1.2rem;" class="mb-3">Doctor Profile</h2>
+            <form id="doc-profile-form" style="display:grid;gap:12px;">
+              <div class="grid-2">
+                <div class="form-group"><label class="form-label">Full Name</label><input type="text" name="full_name" class="form-control" required /></div>
+                <div class="form-group"><label class="form-label">Phone</label><input type="text" name="phone" class="form-control" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="form-group"><label class="form-label">Specialization</label><input type="text" name="specialization" class="form-control" required /></div>
+                <div class="form-group"><label class="form-label">Qualifications</label><input type="text" name="qualifications" class="form-control" required /></div>
+              </div>
+              <div class="grid-2">
+                <div class="form-group"><label class="form-label">Experience (Years)</label><input type="number" name="experience_years" class="form-control" min="0" /></div>
+                <div class="form-group"><label class="form-label">Consultation Fee (INR)</label><input type="number" name="consultation_fee" class="form-control" min="0" /></div>
+              </div>
+              <div class="form-group"><label class="form-label">Biography</label><textarea name="bio" rows="3" class="form-control"></textarea></div>
+              <button type="submit" class="btn btn-primary">Save Profile</button>
+            </form>
+          </div></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/queue.js"></script>
+  <script src="/js/notifications.js"></script>
+  <script src="/js/doctor.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => DoctorDashboard.init());
+  </script>
+</body>
+</html>

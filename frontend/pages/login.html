@@ -1,0 +1,150 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — MediCare AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <header id="public-navbar"></header>
+
+  <main class="container" style="padding:54px 24px;max-width:520px;">
+    <div class="card">
+      <div class="card-body" style="padding:32px;">
+        <h1 style="font-size:1.75rem;margin-bottom:6px;">Sign In to MediCare AI</h1>
+        <p class="text-sm text-muted mb-4">Access your Patient, Doctor, Hospital Admin, or Platform Admin portal.</p>
+
+        <form id="login-form" style="display:grid;gap:14px;">
+          <div class="form-group">
+            <label class="form-label" for="login-email">Email Address</label>
+            <input type="email" id="login-email" class="form-control" required placeholder="you@example.com" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="login-password">Password</label>
+            <input type="password" id="login-password" class="form-control" required placeholder="Enter your password" />
+          </div>
+          <div class="flex-between text-sm">
+            <button type="button" id="forgot-pw-open" style="background:none;border:none;color:var(--primary);cursor:pointer;font-weight:600;">Forgot Password?</button>
+            <a href="/pages/register.html" style="color:var(--primary);font-weight:600;">Create an account</a>
+          </div>
+          <button type="submit" id="login-submit-btn" class="btn btn-primary btn-lg">Sign In</button>
+        </form>
+
+        <div class="mt-4" style="border-top:1px solid var(--border);padding-top:16px;">
+          <div class="text-xs fw-700 text-muted mb-2">QUICK DEMO LOGIN (Password: MediCare@123)</div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-secondary demo-fill" data-email="patient@medicare-ai.com">Patient</button>
+            <button type="button" class="btn btn-sm btn-secondary demo-fill" data-email="doctor@medicare-ai.com">Doctor</button>
+            <button type="button" class="btn btn-sm btn-secondary demo-fill" data-email="hospital.admin@medicare-ai.com">Hospital Admin</button>
+            <button type="button" class="btn btn-sm btn-secondary demo-fill" data-email="platform.admin@medicare-ai.com">Platform Admin</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="forgot-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Forgot &amp; Reset Password</h3>
+        <button type="button" id="forgot-close" class="btn btn-sm btn-secondary">&times;</button>
+      </div>
+      <form id="forgot-form" style="display:grid;gap:12px;" class="mb-4">
+        <div class="form-group">
+          <label class="form-label">Step 1: Request Reset Token</label>
+          <input type="email" id="fp-email" class="form-control" placeholder="Enter registered email" required />
+        </div>
+        <button type="submit" class="btn btn-outline">Send Reset Token</button>
+        <div id="fp-token-preview" class="text-xs text-muted"></div>
+      </form>
+      <form id="reset-form" style="display:grid;gap:12px;border-top:1px solid var(--border);padding-top:16px;">
+        <div class="form-group">
+          <label class="form-label">Step 2: Reset Token</label>
+          <input type="text" id="rp-token" class="form-control" required placeholder="Paste reset token" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">New Password (min 8 chars)</label>
+          <input type="password" id="rp-password" class="form-control" minlength="8" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Reset Password</button>
+      </form>
+    </div>
+  </div>
+
+  <footer id="public-footer"></footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      renderPublicNavbar("login");
+      renderFooter();
+
+      document.querySelectorAll(".demo-fill").forEach((b) => {
+        b.addEventListener("click", () => {
+          document.getElementById("login-email").value = b.getAttribute("data-email");
+          document.getElementById("login-password").value = "MediCare@123";
+        });
+      });
+
+      document.getElementById("login-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("login-submit-btn");
+        btn.disabled = true;
+        btn.textContent = "Signing in...";
+        try {
+          const authData = await ApiClient.post("/api/auth/login", {
+            email: document.getElementById("login-email").value.trim(),
+            password: document.getElementById("login-password").value,
+          });
+          ApiClient.setSession(authData);
+          showToast(`Welcome back, ${authData.user.full_name}!`, "success");
+          const next = new URLSearchParams(window.location.search).get("next");
+          window.location.href = next || AuthService.getDashboardUrl(authData.user.role);
+        } catch (err) {
+          showToast(err.message, "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Sign In";
+        }
+      });
+
+      const fModal = document.getElementById("forgot-modal");
+      document.getElementById("forgot-pw-open").addEventListener("click", () => fModal.classList.add("open"));
+      document.getElementById("forgot-close").addEventListener("click", () => fModal.classList.remove("open"));
+
+      document.getElementById("forgot-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const res = await ApiClient.post("/api/auth/forgot-password", { email: document.getElementById("fp-email").value.trim() });
+          showToast(res.message, "success");
+          if (res.dev_reset_token) {
+            document.getElementById("fp-token-preview").textContent = `Dev Reset Token: ${res.dev_reset_token}`;
+            document.getElementById("rp-token").value = res.dev_reset_token;
+          }
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+
+      document.getElementById("reset-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const res = await ApiClient.post("/api/auth/reset-password", {
+            token: document.getElementById("rp-token").value.trim(),
+            new_password: document.getElementById("rp-password").value,
+          });
+          showToast(res.message, "success");
+          fModal.classList.remove("open");
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+    });
+  </script>
+</body>
+</html>

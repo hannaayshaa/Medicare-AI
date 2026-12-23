@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Pharmacy — MediCare AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <header id="public-navbar"></header>
+
+  <main class="container" style="padding:36px 24px 64px;">
+    <div class="section-header">
+      <div>
+        <h1>Online Pharmacy &amp; Prescriptions</h1>
+        <p>View your prescriptions, check medicine stock across partner hospitals, order medicines, and track deliveries.</p>
+      </div>
+    </div>
+
+    <div class="grid-3 mb-4">
+      <div class="card" style="grid-column:span 2;">
+        <div class="card-body">
+          <div class="flex-between mb-3 flex-wrap">
+            <h2 style="font-size:1.18rem;">Search Available Medicines</h2>
+            <div class="flex gap-2">
+              <input type="text" id="ph-search" class="form-control" style="max-width:220px;" placeholder="Search medicine..." />
+              <select id="ph-hosp-filter" class="form-control" style="max-width:220px;"><option value="">All Hospitals</option></select>
+              <button id="ph-search-btn" class="btn btn-primary btn-sm">Search</button>
+            </div>
+          </div>
+          <div id="ph-meds-list"></div>
+        </div>
+      </div>
+
+      <div class="card" style="align-self:start;">
+        <div class="card-body">
+          <h2 style="font-size:1.18rem;" class="mb-3">Your Pharmacy Cart</h2>
+          <div id="ph-cart-items" class="mb-3 text-sm text-muted">Cart is empty. Add medicines from the catalog.</div>
+          <form id="ph-order-form" style="display:grid;gap:10px;">
+            <div class="form-group">
+              <label class="form-label">Link Prescription (Optional)</label>
+              <select id="ph-rx-select" class="form-control"><option value="">No prescription linked</option></select>
+            </div>
+            <div class="form-group"><label class="form-label">Delivery Address</label><input type="text" id="ph-address" class="form-control" required placeholder="Full delivery address" /></div>
+            <div class="form-group"><label class="form-label">Contact Phone</label><input type="text" id="ph-phone" class="form-control" required placeholder="+91-..." /></div>
+            <button type="submit" class="btn btn-primary">Submit Pharmacy Order</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-body">
+          <h2 style="font-size:1.18rem;" class="mb-3">My Digital Prescriptions</h2>
+          <div id="ph-my-rx"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <h2 style="font-size:1.18rem;" class="mb-3">Pharmacy Order History &amp; Tracking</h2>
+          <div id="ph-my-orders"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer id="public-footer"></footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      renderPublicNavbar("pharmacy");
+      renderFooter();
+      initFloatingChatbot();
+
+      const user = ApiClient.getUser();
+      let cart = [];
+
+      const renderCart = () => {
+        const box = document.getElementById("ph-cart-items");
+        if (!cart.length) {
+          box.innerHTML = `<div class="text-muted">Cart is empty. Select medicines to order.</div>`;
+          return;
+        }
+        const total = cart.reduce((s, c) => s + c.unit_price * c.quantity, 0);
+        box.innerHTML = `
+          <div style="display:grid;gap:6px;">
+            ${cart.map((c, idx) => `
+              <div class="flex-between">
+                <span>${escapeHtml(c.name)} x${c.quantity}</span>
+                <span>&#8377;${(c.unit_price * c.quantity).toFixed(0)} <button type="button" class="btn btn-sm btn-secondary ph-rm" data-idx="${idx}" style="padding:2px 6px;">&times;</button></span>
+              </div>
+            `).join("")}
+            <div class="flex-between fw-700 mt-2" style="border-top:1px solid var(--border);padding-top:8px;">
+              <span>Total:</span><span>&#8377;${total.toFixed(0)}</span>
+            </div>
+          </div>
+        `;
+        box.querySelectorAll(".ph-rm").forEach((b) => {
+          b.addEventListener("click", () => {
+            cart.splice(Number(b.getAttribute("data-idx")), 1);
+            renderCart();
+          });
+        });
+      };
+
+      const loadMeds = async () => {
+        const box = document.getElementById("ph-meds-list");
+        renderLoading(box, "Checking pharmacy stock...");
+        const params = new URLSearchParams();
+        const s = document.getElementById("ph-search").value.trim();
+        const hid = document.getElementById("ph-hosp-filter").value;
+        if (s) params.set("search", s);
+        if (hid) params.set("hospital_id", hid);
+        const meds = await ApiClient.get(`/api/pharmacy/medicines?${params.toString()}`);
+        if (!meds.length) return renderEmpty(box, "No medicines found");
+        box.innerHTML = `<div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Medicine</th><th>Hospital</th><th>Price</th><th>Stock</th><th>Action</th></tr></thead>
+          <tbody>
+            ${meds.map((m) => `
+              <tr>
+                <td><div class="fw-600">${escapeHtml(m.name)}</div><div class="text-xs text-muted">${escapeHtml(m.generic_name || "")} &bull; ${escapeHtml(m.dosage_form || "")}</div></td>
+                <td>${escapeHtml(m.hospital_name)}</td>
+                <td>&#8377;${m.unit_price}</td>
+                <td><span class="badge ${m.is_available ? "badge-green" : "badge-red"}">${m.is_available ? m.stock_quantity + " in stock" : "Out of stock"}</span></td>
+                <td><button class="btn btn-sm btn-primary ph-add-btn" ${!m.is_available ? "disabled" : ""} data-med='${JSON.stringify({ id: m.id, hospital_id: m.hospital_id, name: m.name, unit_price: m.unit_price })}'>+ Add</button></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table></div>`;
+
+        box.querySelectorAll(".ph-add-btn").forEach((b) => {
+          b.addEventListener("click", () => {
+            const m = JSON.parse(b.getAttribute("data-med"));
+            if (cart.length && cart[0].hospital_id !== m.hospital_id) {
+              showToast("Please order from one hospital pharmacy at a time.", "warning");
+              return;
+            }
+            const ex = cart.find((c) => c.id === m.id);
+            if (ex) ex.quantity += 1;
+            else cart.push({ ...m, quantity: 1 });
+            renderCart();
+          });
+        });
+      };
+
+      const loadPatientPharmacyData = async () => {
+        const rxBox = document.getElementById("ph-my-rx");
+        const ordBox = document.getElementById("ph-my-orders");
+        if (!user || user.role !== "patient") {
+          rxBox.innerHTML = `<div class="state-box">Log in as a Patient to view your prescriptions and order history.</div>`;
+          ordBox.innerHTML = `<div class="state-box">Log in as a Patient to track your pharmacy orders.</div>`;
+          return;
+        }
+        const [rxs, orders] = await Promise.all([
+          ApiClient.get("/api/prescriptions"),
+          ApiClient.get("/api/pharmacy/orders"),
+        ]);
+        const rxSel = document.getElementById("ph-rx-select");
+        rxSel.innerHTML = `<option value="">No prescription linked</option>` + rxs.map((r) => `<option value="${r.id}">${escapeHtml(r.prescription_code)} (${escapeHtml(r.doctor_name)})</option>`).join("");
+
+        rxBox.innerHTML = rxs.length
+          ? rxs.map((r) => `<div style="padding:10px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;"><strong>${escapeHtml(r.prescription_code)}</strong> — ${escapeHtml(r.doctor_name)}<div class="text-xs text-muted mt-1">${r.items.map((i) => `${escapeHtml(i.medicine_name)} (${escapeHtml(i.dosage)})`).join(", ")}</div></div>`).join("")
+          : `<div class="state-box">No prescriptions yet.</div>`;
+
+        ordBox.innerHTML = orders.length
+          ? orders.map((o) => `
+            <div style="padding:12px;border:1px solid var(--border);border-radius:10px;margin-bottom:10px;">
+              <div class="flex-between"><strong>${escapeHtml(o.order_code)}</strong>${statusBadge(o.status)}</div>
+              <div class="text-xs text-muted">${escapeHtml(o.hospital_name)} &bull; Total: &#8377;${o.total_amount}</div>
+              <div class="text-xs mt-1">${o.items.map((i) => `${escapeHtml(i.medicine_name)} x${i.quantity}`).join(", ")}</div>
+            </div>
+          `).join("")
+          : `<div class="state-box">No pharmacy orders placed yet.</div>`;
+      };
+
+      const hospitals = await ApiClient.get("/api/hospitals");
+      const hSel = document.getElementById("ph-hosp-filter");
+      hospitals.forEach((h) => { const o = document.createElement("option"); o.value = h.id; o.textContent = h.name; hSel.appendChild(o); });
+
+      document.getElementById("ph-search-btn").addEventListener("click", loadMeds);
+      document.getElementById("ph-order-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!user || user.role !== "patient") {
+          showToast("Please log in as a Patient to submit a pharmacy order.", "warning");
+          window.location.href = "/pages/login.html";
+          return;
+        }
+        if (!cart.length) {
+          showToast("Add at least one medicine to your cart.", "warning");
+          return;
+        }
+        try {
+          await ApiClient.post("/api/pharmacy/orders", {
+            hospital_id: cart[0].hospital_id,
+            prescription_id: document.getElementById("ph-rx-select").value ? Number(document.getElementById("ph-rx-select").value) : null,
+            delivery_address: document.getElementById("ph-address").value,
+            contact_phone: document.getElementById("ph-phone").value,
+            items: cart.map((c) => ({ medicine_id: c.id, quantity: c.quantity })),
+          });
+          cart = [];
+          renderCart();
+          showToast("Pharmacy order submitted successfully!", "success");
+          await Promise.all([loadMeds(), loadPatientPharmacyData()]);
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      });
+
+      await Promise.all([loadMeds(), loadPatientPharmacyData()]);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Video &amp; Audio Consultation — MediCare AI</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+<body>
+  <header id="public-navbar"></header>
+
+  <main class="container" style="padding:36px 24px 64px;">
+    <div class="section-header">
+      <div>
+        <span class="badge badge-blue mb-1">Telemedicine</span>
+        <h1>Online Video &amp; Audio Consultation</h1>
+        <p>Join your scheduled online consultation via secure WebRTC video or audio-only mode.</p>
+      </div>
+      <a href="/pages/book-appointment.html" class="btn btn-primary">Schedule Online Appointment</a>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-body">
+          <h2 style="font-size:1.15rem;" class="mb-3">Your Online Consultations</h2>
+          <div id="tc-appt-list"></div>
+          <div class="mt-4" style="border-top:1px solid var(--border);padding-top:14px;">
+            <h3 style="font-size:1rem;" class="mb-2">Consultation History &amp; Rx</h3>
+            <div id="tc-history-links" class="flex gap-2 flex-wrap">
+              <a href="/pages/prescriptions.html" class="btn btn-sm btn-outline">Digital Prescriptions</a>
+              <a href="/pages/medical-records.html" class="btn btn-sm btn-outline">Consultation History</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="grid-column:span 2;">
+        <div class="card-body">
+          <div class="flex-between mb-3 flex-wrap">
+            <div>
+              <h2 id="tc-room-title" style="font-size:1.2rem;">Select an appointment to enter consultation room</h2>
+              <div id="tc-room-meta" class="text-xs text-muted">Supports Video Consultation and Audio-Only Consultation</div>
+            </div>
+            <div class="flex gap-2">
+              <button id="tc-start-video-btn" class="btn btn-primary btn-sm" disabled>Start Video Call</button>
+              <button id="tc-start-audio-btn" class="btn btn-secondary btn-sm" disabled>Audio Only</button>
+              <button id="tc-mute-btn" class="btn btn-outline btn-sm" disabled>Mute Mic</button>
+              <button id="tc-end-btn" class="btn btn-danger btn-sm" disabled>End Call</button>
+            </div>
+          </div>
+
+          <div class="grid-2 mb-3">
+            <div style="background:#0f2a4a;border-radius:14px;overflow:hidden;position:relative;min-height:230px;display:flex;align-items:center;justify-content:center;color:#93c5fd;">
+              <video id="tc-local-video" autoplay muted playsinline style="width:100%;height:230px;object-fit:cover;display:none;"></video>
+              <div id="tc-local-placeholder" class="text-sm">Local Camera / Audio Preview</div>
+            </div>
+            <div style="background:#1e3a5f;border-radius:14px;overflow:hidden;position:relative;min-height:230px;display:flex;align-items:center;justify-content:center;color:#bae6FD;">
+              <video id="tc-remote-video" autoplay playsinline style="width:100%;height:230px;object-fit:cover;display:none;"></video>
+              <div id="tc-remote-placeholder" class="text-sm">Waiting for other participant...</div>
+            </div>
+          </div>
+
+          <div style="border:1px solid var(--border);border-radius:12px;overflow:hidden;">
+            <div id="tc-chat-box" class="chatbot-messages" style="height:170px;">
+              <div class="chat-bubble assistant">Room signaling ready. Messages sent here are relayed in real time to the consultation participant.</div>
+            </div>
+            <form id="tc-chat-form" class="chatbot-input-row">
+              <input type="text" id="tc-chat-input" class="form-control" placeholder="Send consultation message..." disabled />
+              <button type="submit" class="btn btn-primary btn-sm" id="tc-chat-send" disabled>Send</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer id="public-footer"></footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      renderPublicNavbar("teleconsultation");
+      renderFooter();
+      const user = AuthService.requireAuth(["patient", "doctor"]);
+      if (!user) return;
+
+      const listBox = document.getElementById("tc-appt-list");
+      renderLoading(listBox, "Loading online appointments...");
+
+      let ws = null;
+      let localStream = null;
+      let pc = null;
+      let muted = false;
+
+      const addChatMsg = (txt, mine = false) => {
+        const box = document.getElementById("tc-chat-box");
+        const d = document.createElement("div");
+        d.className = `chat-bubble ${mine ? "user" : "assistant"}`;
+        d.textContent = txt;
+        box.appendChild(d);
+        box.scrollTop = box.scrollHeight;
+      };
+
+      const stopMedia = () => {
+        if (localStream) {
+          localStream.getTracks().forEach((t) => t.stop());
+          localStream = null;
+        }
+        if (pc) {
+          try { pc.close(); } catch {}
+          pc = null;
+        }
+        document.getElementById("tc-local-video").style.display = "none";
+        document.getElementById("tc-local-placeholder").style.display = "block";
+        document.getElementById("tc-remote-video").style.display = "none";
+        document.getElementById("tc-remote-placeholder").style.display = "block";
+      };
+
+      const enterSession = async (apptId) => {
+        stopMedia();
+        if (ws) { try { ws.close(); } catch {} }
+        const sess = await ApiClient.get(`/api/teleconsult/sessions/${apptId}`);
+        document.getElementById("tc-room-title").textContent = `Room ${sess.room_code} (${sess.consultation_type.toUpperCase()})`;
+        document.getElementById("tc-room-meta").textContent =
+          `${sess.doctor_name} (${sess.doctor_specialization}) & Patient ${sess.patient_name} — ${sess.hospital_name} (${sess.appointment_date} ${sess.start_time})`;
+
+        document.getElementById("tc-start-video-btn").disabled = false;
+        document.getElementById("tc-start-audio-btn").disabled = false;
+        document.getElementById("tc-chat-input").disabled = false;
+        document.getElementById("tc-chat-send").disabled = false;
+
+        ws = new WebSocket(ApiClient.wsUrl(`/ws/consult/${apptId}`));
+        ws.onmessage = async (evt) => {
+          const msg = JSON.parse(evt.data);
+          if (msg.type === "chat") {
+            addChatMsg(`${msg.sender}: ${msg.text}`, false);
+          } else if (msg.type === "offer" && pc) {
+            await pc.setRemoteDescription(new RTCSessionDescription(msg.offer));
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            ws.send(JSON.stringify({ type: "answer", answer }));
+          } else if (msg.type === "answer" && pc) {
+            await pc.setRemoteDescription(new RTCSessionDescription(msg.answer));
+          } else if (msg.type === "ice" && pc && msg.candidate) {
+            try { await pc.addIceCandidate(new RTCIceCandidate(msg.candidate)); } catch {}
+          }
+        };
+
+        const startCall = async (withVideo) => {
+          try {
+            localStream = await navigator.mediaDevices.getUserMedia({ video: withVideo, audio: true });
+            if (withVideo) {
+              const lv = document.getElementById("tc-local-video");
+              lv.srcObject = localStream;
+              lv.style.display = "block";
+              document.getElementById("tc-local-placeholder").style.display = "none";
+            } else {
+              document.getElementById("tc-local-placeholder").textContent = "Audio-Only Mode Active (Microphone Live)";
+            }
+            pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+            localStream.getTracks().forEach((tr) => pc.addTrack(tr, localStream));
+            pc.ontrack = (e) => {
+              const rv = document.getElementById("tc-remote-video");
+              rv.srcObject = e.streams[0];
+              rv.style.display = "block";
+              document.getElementById("tc-remote-placeholder").style.display = "none";
+            };
+            pc.onicecandidate = (e) => {
+              if (e.candidate && ws && ws.readyState === 1) {
+                ws.send(JSON.stringify({ type: "ice", candidate: e.candidate }));
+              }
+            };
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "offer", offer }));
+            showToast(`${withVideo ? "Video" : "Audio"} consultation started!`, "success");
+          } catch (err) {
+            document.getElementById("tc-local-placeholder").textContent = `${withVideo ? "Video" : "Audio"} Room Active (Camera/Mic hardware unavailable in browser; signaling & chat active)`;
+            showToast("Camera/mic permission or hardware not found — signaling chat remains active.", "warning");
+          }
+          document.getElementById("tc-mute-btn").disabled = false;
+          document.getElementById("tc-end-btn").disabled = false;
+        };
+
+        document.getElementById("tc-start-video-btn").onclick = () => startCall(true);
+        document.getElementById("tc-start-audio-btn").onclick = () => startCall(false);
+        document.getElementById("tc-mute-btn").onclick = () => {
+          muted = !muted;
+          if (localStream) localStream.getAudioTracks().forEach((t) => { t.enabled = !muted; });
+          document.getElementById("tc-mute-btn").textContent = muted ? "Unmute Mic" : "Mute Mic";
+        };
+        document.getElementById("tc-end-btn").onclick = () => {
+          stopMedia();
+          showToast("Consultation call ended.", "info");
+          document.getElementById("tc-end-btn").disabled = true;
+          document.getElementById("tc-mute-btn").disabled = true;
+        };
+      };
+
+      document.getElementById("tc-chat-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const inp = document.getElementById("tc-chat-input");
+        const val = inp.value.trim();
+        if (!val || !ws || ws.readyState !== 1) return;
+        ws.send(JSON.stringify({ type: "chat", sender: user.full_name, text: val }));
+        addChatMsg(`${user.full_name}: ${val}`, true);
+        inp.value = "";
+      });
+
+      try {
+        const appts = await ApiClient.get("/api/appointments");
+        const online = appts.filter((a) => a.consultation_type === "online" && ["confirmed", "pending", "completed"].includes(a.status));
+        if (!online.length) {
+          renderEmpty(listBox, "No online appointments", "Book an appointment with Consultation Type = Online to launch a video/audio session.");
+          return;
+        }
+        listBox.innerHTML = online.map((a) => `
+          <div style="padding:12px;border:1px solid var(--border);border-radius:10px;margin-bottom:10px;">
+            <div class="flex-between">
+              <strong class="text-sm">${escapeHtml(a.appointment_code)}</strong>
+              ${statusBadge(a.status)}
+            </div>
+            <div class="text-xs text-muted mt-1">${escapeHtml(user.role === "patient" ? a.doctor_name : a.patient_name)} &bull; ${escapeHtml(a.hospital_name)}</div>
+            <div class="text-xs text-muted">${escapeHtml(a.appointment_date)} at ${escapeHtml(a.start_time.slice(0, 5))}</div>
+            <button class="btn btn-primary btn-sm mt-2 join-tc-btn" data-id="${a.id}">Enter Room</button>
+          </div>
+        `).join("");
+
+        listBox.querySelectorAll(".join-tc-btn").forEach((b) => {
+          b.addEventListener("click", () => enterSession(Number(b.getAttribute("data-id"))));
+        });
+
+        const preId = new URLSearchParams(window.location.search).get("appointment_id");
+        if (preId) enterSession(Number(preId));
+      } catch (err) {
+        renderError(listBox, err.message);
+      }
+    });
+  </script>
+</body>
+</html>
